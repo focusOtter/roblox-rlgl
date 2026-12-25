@@ -13,6 +13,7 @@ local CoinManager = {}
 local coinsStore: DataStore? = nil
 local sessionCoins: { [number]: number } = {}
 local pendingDelta: { [number]: number } = {}
+local inFlightSaves = 0
 local storeAvailable = false
 
 local function getStore(): DataStore?
@@ -103,6 +104,11 @@ local function savePlayerCoins(player: Player)
 		return
 	end
 
+	-- Claim the pending delta synchronously before yielding so concurrent saves
+	-- (e.g. PlayerRemoving + BindToClose) cannot credit the same earnings twice.
+	pendingDelta[userId] = 0
+	inFlightSaves += 1
+
 	local key = `player_{userId}`
 	local ok, err = pcall(function()
 		store:UpdateAsync(key, function(oldValue: any)
@@ -111,9 +117,10 @@ local function savePlayerCoins(player: Player)
 		end)
 	end)
 
-	if ok then
-		pendingDelta[userId] = math.max(0, (pendingDelta[userId] or 0) - delta)
-	else
+	inFlightSaves -= 1
+
+	if not ok then
+		pendingDelta[userId] = (pendingDelta[userId] or 0) + delta
 		warn(`[RLGL][Coins] Failed to save coins for {player.Name}: {tostring(err)}`)
 	end
 end
@@ -138,6 +145,10 @@ function CoinManager.Init()
 	game:BindToClose(function()
 		for _, player in ipairs(Players:GetPlayers()) do
 			savePlayerCoins(player)
+		end
+		local deadline = os.clock() + 5
+		while inFlightSaves > 0 and os.clock() < deadline do
+			task.wait(0.05)
 		end
 	end)
 end
