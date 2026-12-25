@@ -11,7 +11,7 @@ local CoinManager = {}
 
 local coinsStore: DataStore? = nil
 local sessionCoins: { [number]: number } = {}
-local dirtyPlayers: { [number]: boolean } = {}
+local pendingDelta: { [number]: number } = {}
 local storeAvailable = false
 
 local function getStore(): DataStore?
@@ -81,15 +81,15 @@ local function loadPlayerCoins(player: Player)
 		end
 	end
 
-	sessionCoins[player.UserId] = savedCoins
-	dirtyPlayers[player.UserId] = false
-	coinsValue.Value = savedCoins
+	local alreadyEarned = pendingDelta[player.UserId] or 0
+	sessionCoins[player.UserId] = savedCoins + alreadyEarned
+	coinsValue.Value = sessionCoins[player.UserId]
 end
 
 local function savePlayerCoins(player: Player)
 	local userId = player.UserId
-	local amount = sessionCoins[userId]
-	if amount == nil or not dirtyPlayers[userId] then
+	local delta = pendingDelta[userId] or 0
+	if delta <= 0 then
 		return
 	end
 
@@ -102,12 +102,12 @@ local function savePlayerCoins(player: Player)
 	local ok, err = pcall(function()
 		store:UpdateAsync(key, function(oldValue: any)
 			local current = if type(oldValue) == "number" then oldValue else 0
-			return math.max(current, amount)
+			return current + delta
 		end)
 	end)
 
 	if ok then
-		dirtyPlayers[userId] = false
+		pendingDelta[userId] = math.max(0, (pendingDelta[userId] or 0) - delta)
 	else
 		warn(`[RLGL][Coins] Failed to save coins for {player.Name}: {tostring(err)}`)
 	end
@@ -123,7 +123,7 @@ function CoinManager.Init()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		savePlayerCoins(player)
 		sessionCoins[player.UserId] = nil
-		dirtyPlayers[player.UserId] = nil
+		pendingDelta[player.UserId] = nil
 	end)
 
 	for _, player in ipairs(Players:GetPlayers()) do
@@ -147,7 +147,7 @@ function CoinManager.AwardCoins(player: Player, amount: number, reason: string)
 	local updated = current + amount
 
 	sessionCoins[player.UserId] = updated
-	dirtyPlayers[player.UserId] = true
+	pendingDelta[player.UserId] = (pendingDelta[player.UserId] or 0) + amount
 	coinsValue.Value = updated
 
 	Remotes.GetEvent("CoinAwarded"):FireClient(player, {
