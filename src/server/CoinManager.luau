@@ -3,6 +3,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -19,8 +20,12 @@ local function getStore(): DataStore?
 		return coinsStore
 	end
 
+	local storeName = if RunService:IsStudio()
+		then `{Config.CoinsDataStoreName}_Studio`
+		else Config.CoinsDataStoreName
+
 	local ok, result = pcall(function()
-		return DataStoreService:GetDataStore(Config.CoinsDataStoreName)
+		return DataStoreService:GetDataStore(storeName)
 	end)
 
 	if ok and result then
