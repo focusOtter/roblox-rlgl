@@ -15,6 +15,7 @@ local fieldWidth = Config.DefaultFieldWidth
 local fieldLength = Config.DefaultFieldLength
 local floorY = Config.DefaultFloorY
 local finishProjection = 0
+local finishHalfWidth = Config.DefaultFieldWidth * 0.5
 local knifeSpawns: { Vector3 } = {}
 local dollSpawnPos = Vector3.new(0, Config.DefaultFloorY, Config.DollZ)
 local spectatorCFrame = CFrame.new(0, Config.DefaultFloorY + 35, Config.StartLineZ + 25)
@@ -108,10 +109,10 @@ local function createFallbackArena(): Folder
 		parent = folder,
 	})
 
-	-- Start line
+	-- Start line (spans full interior between side walls)
 	makePart({
 		name = Config.StartLinePartName,
-		size = Vector3.new(width, 0.2, 3),
+		size = Vector3.new(width + 12, 0.2, 3),
 		cframe = CFrame.new(0, y + 0.1, Config.StartLineZ),
 		color = Color3.fromRGB(245, 245, 245),
 		material = Enum.Material.Neon,
@@ -119,10 +120,10 @@ local function createFallbackArena(): Folder
 		parent = folder,
 	})
 
-	-- Finish line
+	-- Finish line (spans full interior between side walls)
 	makePart({
 		name = Config.FinishLinePartName,
-		size = Vector3.new(width, 0.2, 3.5),
+		size = Vector3.new(width + 12, 0.2, 3.5),
 		cframe = CFrame.new(0, y + 0.1, Config.FinishLineZ),
 		color = Color3.fromRGB(235, 65, 65),
 		material = Enum.Material.Neon,
@@ -215,6 +216,8 @@ function ArenaManager.Init()
 
 		rightDirection = runDirection:Cross(Vector3.new(0, 1, 0)).Unit
 		fieldWidth = math.max(24, math.max(startPart.Size.X, startPart.Size.Z))
+		local finishWidth = math.max(24, math.max(finishPart.Size.X, finishPart.Size.Z))
+		finishHalfWidth = finishWidth * 0.5
 	end
 
 	finishProjection = (finishOrigin - startOrigin):Dot(runDirection)
@@ -253,9 +256,18 @@ function ArenaManager.GetSpawnCFrame(slotIndex: number, totalCount: number): CFr
 	return CFrame.lookAt(pos, pos + runDirection)
 end
 
+function ArenaManager.GetForwardDistance(position: Vector3): number
+	return (position - startOrigin):Dot(runDirection)
+end
+
 function ArenaManager.HasCrossedFinish(position: Vector3): boolean
 	local progress = (position - startOrigin):Dot(runDirection)
-	return progress >= finishProjection
+	if progress < finishProjection then
+		return false
+	end
+
+	local lateralOffset = math.abs((position - finishOrigin):Dot(rightDirection))
+	return lateralOffset <= finishHalfWidth + 1.5
 end
 
 function ArenaManager.GetProgressRatio(position: Vector3): number
