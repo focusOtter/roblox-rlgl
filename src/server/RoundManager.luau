@@ -27,15 +27,38 @@ local function broadcastPhase(phase: Types.RoundPhase, payload: { [string]: any 
 end
 
 local function preparePlayerForRound(player: Player, spawnCFrame: CFrame): Model?
+	if player.Parent ~= Players then
+		return nil
+	end
+
 	-- Always respawn cleanly so eliminated players return visible and unanchored
-	player:LoadCharacter()
-	local character = player.Character or player.CharacterAdded:Wait()
+	local ok, err = pcall(function()
+		player:LoadCharacter()
+	end)
+	if not ok then
+		warn(`[RoundManager] LoadCharacter failed for {player.Name}: {err}`)
+		return nil
+	end
+
+	local waitStart = os.clock()
+	while player.Parent == Players and not player.Character and (os.clock() - waitStart) < 5 do
+		task.wait(0.05)
+	end
+
+	if player.Parent ~= Players then
+		return nil
+	end
+
+	local character = player.Character
 	if not character then
 		return nil
 	end
 
 	local rootPart = character:WaitForChild("HumanoidRootPart", 5)
 	local humanoid = character:WaitForChild("Humanoid", 5)
+	if player.Parent ~= Players or not character.Parent then
+		return nil
+	end
 	if
 		not (rootPart and rootPart:IsA("BasePart")) or not (humanoid and humanoid:IsA("Humanoid"))
 	then
@@ -198,7 +221,11 @@ function RoundManager.StartLoop()
 
 	task.spawn(function()
 		while true do
-			runSingleRound()
+			local ok, err = pcall(runSingleRound)
+			if not ok then
+				warn(`[RoundManager] Round loop error: {err}`)
+				task.wait(2)
+			end
 		end
 	end)
 end
