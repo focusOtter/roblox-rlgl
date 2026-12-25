@@ -14,6 +14,22 @@ local runnersById: { [string]: Types.Runner } = {}
 local runnersByPlayer: { [Player]: Types.Runner } = {}
 local runnersByCharacter: { [Model]: Types.Runner } = {}
 local finishOrder: { Types.WinnerEntry } = {}
+local runnerConnections: { RBXScriptConnection } = {}
+
+local function watchRunnerLifecycle(runner: Types.Runner)
+	local diedConn = runner.humanoid.Died:Connect(function()
+		if runner.status == "Alive" then
+			RunnerRegistry.Eliminate(runner, "Left", nil)
+		end
+	end)
+	local ancestryConn = runner.character.AncestryChanged:Connect(function(_, parent)
+		if not parent and runner.status == "Alive" then
+			RunnerRegistry.Eliminate(runner, "Left", nil)
+		end
+	end)
+	table.insert(runnerConnections, diedConn)
+	table.insert(runnerConnections, ancestryConn)
+end
 
 local function spawnPoofEffect(position: Vector3, reason: Types.EliminationReason)
 	local holder = Instance.new("Part")
@@ -60,6 +76,10 @@ local function broadcastSpectatorTargets()
 end
 
 function RunnerRegistry.Clear()
+	for _, conn in ipairs(runnerConnections) do
+		conn:Disconnect()
+	end
+	table.clear(runnerConnections)
 	table.clear(runnersById)
 	table.clear(runnersByPlayer)
 	table.clear(runnersByCharacter)
@@ -95,6 +115,7 @@ function RunnerRegistry.RegisterHuman(player: Player, character: Model): Types.R
 	runnersById[id] = runner
 	runnersByPlayer[player] = runner
 	runnersByCharacter[character] = runner
+	watchRunnerLifecycle(runner)
 	broadcastSpectatorTargets()
 	return runner
 end
@@ -131,6 +152,7 @@ function RunnerRegistry.RegisterBot(
 
 	runnersById[id] = runner
 	runnersByCharacter[character] = runner
+	watchRunnerLifecycle(runner)
 	broadcastSpectatorTargets()
 	return runner
 end
