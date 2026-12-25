@@ -50,6 +50,7 @@ Michael's gold-rush insight (2026-12-24, from his Seattle trip): winners sell sh
 - **Michael's setup COMPLETE 2026-12-25:** Studio Access to API Services enabled (Experience Settings → Security; verified by his screenshot — note for future guidance: in current Studio the path is File → Experience Settings, not the Home ribbon). Community + experience + Team Create + API access all done.
 - Devin handoff lives in the repo as `DEVIN-HANDOFF.md` (Michael's call 2026-12-25: file = source of truth, issue = thin pointer). Pushed 2026-12-25 (commit 4659718c); pointer issue filed: **focusOtter/roblox-rlgl#1** — https://github.com/focusOtter/roblox-rlgl/issues/1
 - Next: Michael starts a Devin session manually (the mention automation does NOT fire in this repo) and points it at issue #1. Devin's first reply there should be its Roblox username → Michael adds it to the Focus Otter community with an edit-only role → Devin configures Studio MCP, runs the asset audit, reports the doll head check, then builds.
+- **Routing update (2026-12-25):** Michael created a dedicated Devin bot, **Roblox Engineer**, for Roblox game dev. It owns this project's build, superseding the Product Engineer default for the Roblox lane. Route-to updated in DEVIN-HANDOFF.md, POC-SPEC.md, README.md, and issue #1.
 
 ## POC decision (2026-12-25, Michael)
 - POC first: **one level, free assets, knife mechanics.** Full spec: `~/workspace/roblox-rlgl/POC-SPEC.md`.

@@ -1,6 +1,6 @@
 # Devin Handoff — Build the Red Light, Green Light POC
 
-**Route to:** Product Engineer
+**Route to:** Roblox Engineer (Michael's dedicated Devin bot for Roblox game dev)
 
 **Read first:**
 - POC spec (the contract for this build): https://github.com/focusOtter/roblox-rlgl/blob/main/POC-SPEC.md

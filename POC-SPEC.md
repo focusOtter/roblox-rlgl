@@ -32,4 +32,4 @@ Devin builds through the **built-in Roblox Studio MCP server** running in Devin'
 A full round runs start to finish; eliminations feel fair (grace period works, no cheap deaths); the knife pickup/stab/keep loop works; coins award correctly; bots exercise every system without a second human in the server.
 
 ## Handoff
-Route to: Product Engineer (Devin). Edison drafts, Michael approves, then it files.
+Route to: Roblox Engineer (Michael's dedicated Devin bot for Roblox game dev). Edison drafts, Michael approves, then it files.

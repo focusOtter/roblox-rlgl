@@ -10,7 +10,7 @@ A family-only Roblox game: Squid Game-style Red Light Green Light with a Call of
 - [HANDOFF.md](HANDOFF.md) — how Michael, Edison, and Devin work together on this repo.
 
 ## The short version
-- **Cast:** Michael (router + playtester), Edison (spec, planning, QA), Devin (all code — Route to: Product Engineer).
+- **Cast:** Michael (router + playtester), Edison (spec, planning, QA), Devin (all code — Roblox lane routes to the dedicated **Roblox Engineer** bot).
 - **Setup:** the experience lives under a Roblox group Michael owns; Devin builds with its own Roblox account via Team Create + the Roblox Studio MCP. Michael never shares his login.
 - **Asset rule:** every free Creator Store asset gets a script audit by Devin before it enters the place — no exceptions.
 - **POC loop:** red light/green light with a 0.5s grace period, feet-not-arms movement rule, knife pickups (stab = elimination, knife is kept), four test-bot personalities, and Coins for finishing, stabs, and winning.
