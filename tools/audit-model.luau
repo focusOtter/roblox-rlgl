@@ -171,6 +171,15 @@ local function auditScript(scr: LuaSourceContainer)
 	local fullPath = scr:GetFullName()
 	local scriptFindings = 0
 
+	-- 0. Embedded script gate: static art/rig models from the Creator Store should
+	-- contain zero scripts; any embedded script requires manual inspection or removal.
+	local isDisabled = (scr:IsA("BaseScript") and scr.Disabled)
+	scriptFindings += 1
+	totalFindings += 1
+	warn(
+		`[AUDIT][REVIEW] Embedded {scr.ClassName} ({if isDisabled then "Disabled" else "ENABLED"}) at {fullPath} — strip or manually review before moving into the real place`
+	)
+
 	-- 1. Suspicious script name check
 	local badName = isSuspiciousScriptName(scr.Name)
 	if badName then
@@ -217,8 +226,10 @@ local function auditScript(scr: LuaSourceContainer)
 		end
 	end
 
-	if scriptFindings == 0 then
-		print(`[AUDIT][OK] Clean script ({lineNo} lines): {fullPath}`)
+	if scriptFindings == 1 then
+		print(
+			`[AUDIT][INFO] No known backdoor signatures matched ({lineNo} lines), but script still requires manual review or removal: {fullPath}`
+		)
 	end
 end
 
@@ -239,13 +250,13 @@ for _, root in ipairs(roots) do
 end
 
 print("===============================================================================")
-if totalFindings == 0 then
+if scriptsScanned == 0 and totalFindings == 0 then
 	print(
-		`[AUDIT PASSED] Scanned {scriptsScanned} script(s) — 0 findings. Safe to move clean model(s) into the real place!`
+		"[AUDIT PASSED] 0 scripts found, 0 findings. Model contains no executable code and is safe to move into the real place!"
 	)
 else
 	warn(
-		`[AUDIT FAILED] Scanned {scriptsScanned} script(s) — {totalFindings} finding(s) detected! Do NOT move into the real place until stripped and re-audited.`
+		`[AUDIT FAILED] Found {scriptsScanned} script(s) and {totalFindings} finding(s)! Delete all embedded scripts (or manually inspect every line) and re-run until 0 scripts / 0 findings before moving into the real place.`
 	)
 end
 print("===============================================================================")

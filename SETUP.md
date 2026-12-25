@@ -35,11 +35,11 @@ Free Creator Store models are the #1 backdoor vector on Roblox. **Always follow 
    - Open **View → Command Bar** and **View → Output**.
    - Select the inserted model(s) in Explorer (or leave nothing selected to scan all of `Workspace`, `Lighting`, and `ServerStorage`).
    - Copy the entire contents of `tools/audit-model.luau`, paste it into the Command Bar, and press **Enter**.
-   - The script flags `require(<numeric id>)`, `loadstring`, `getfenv`/`setfenv`, `HttpGet`/`HttpPost`, `InsertService:LoadAsset`, `string.char` obfuscation, virus script names (`Virus`, `Anti-Lag`, `Weld`, `Spread`, `Fire`, etc.), and scripts hidden inside `BasePart`s or `Lighting`.
+   - The script flags **every embedded script** (since static stadium/doll/rig models should contain zero executable scripts) plus specific CRITICAL/HIGH signatures (`require(<numeric id>)`, `loadstring`, `getfenv`/`setfenv`, `HttpGet`/`HttpPost`, `InsertService:LoadAsset`, `string.char` obfuscation, virus script names like `Virus`/`Anti-Lag`/`Weld`/`Spread`/`Fire`, and scripts hidden inside `BasePart`s or `Lighting`).
    - It also runs an automatic **Doll Head Check** and prints whether the Doll has a separate rotatable `Head` part or will use the automatic fallback.
 3. **Move only clean models into the real place:**
-   - Only copy/paste (or Save to File → Insert) models that report **`[AUDIT PASSED] ... 0 findings`** into the real **Red Light, Green Light** place.
-   - If any script is flagged, strip the flagged script(s) and re-run `tools/audit-model.luau` until it reports **0 findings** before moving the model.
+   - Only copy/paste (or Save to File → Insert) models that report **`[AUDIT PASSED] 0 scripts found, 0 findings`** into the real **Red Light, Green Light** place.
+   - If any script is found, delete all embedded scripts from the model (all gameplay scripts come from this Rojo repo) and re-run `tools/audit-model.luau` until it reports **0 scripts / 0 findings** before moving the model.
 
 ---
 
