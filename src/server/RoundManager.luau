@@ -162,12 +162,31 @@ local function runSingleRound()
 		end
 
 		-- Check finish line crossings for all alive runners (humans + bots identically)
+		-- Sort simultaneous tick finishers by furthest distance past the finish line
+		local crossedThisTick: { { runner: Types.Runner, distance: number } } = {}
 		for _, runner in ipairs(RunnerRegistry.GetAlive()) do
 			if runner.rootPart and runner.rootPart.Parent then
-				if ArenaManager.HasCrossedFinish(runner.rootPart.Position) then
-					RunnerRegistry.MarkFinished(runner, elapsed)
+				local pos = runner.rootPart.Position
+				if ArenaManager.HasCrossedFinish(pos) then
+					table.insert(crossedThisTick, {
+						runner = runner,
+						distance = ArenaManager.GetForwardDistance(pos),
+					})
 				end
 			end
+		end
+
+		if #crossedThisTick > 1 then
+			table.sort(crossedThisTick, function(a, b)
+				if a.distance ~= b.distance then
+					return a.distance > b.distance
+				end
+				return a.runner.id < b.runner.id
+			end)
+		end
+
+		for _, entry in ipairs(crossedThisTick) do
+			RunnerRegistry.MarkFinished(entry.runner, elapsed)
 		end
 
 		-- End round if every runner is finished or eliminated
