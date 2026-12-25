@@ -17,11 +17,15 @@ The experience already exists: **"Red Light, Green Light"**, owned by the **Focu
 2. Michael adds **FocusOtterDevin** to the **Focus Otter** community with a role that can edit community experiences — nothing more (no payouts, no admin). If you can't see the place, say so in this issue.
 3. Join the place via Team Create and confirm access with a comment in this issue.
 
-## Step 1 — Studio MCP setup
-Build through the **built-in Roblox Studio MCP server** in your own Studio (Assistant Settings → enable Studio as MCP server; connect as a **custom stdio** client — Devin is not in the Quick connect presets). Studio stays open with the place loaded while you work. Scope `execute_luau` sensibly in MCP Permissions. Full review and caveats: DESIGN-NOTES.md.
+## Step 1 — Build path: Rojo (decided 2026-12-25)
+Roblox auth blocked Devin's cloud machines (CAPTCHA on signup; the Studio sign-in's authorization code fails because the cloud Mac's outbound IP alternates mid-flow), so **the build runs through Rojo, not Studio MCP**:
+- **You write all Luau in this repo.** Scaffold it: `default.project.json` mapping `src/server` → ServerScriptService, `src/client` → StarterPlayerScripts, `src/shared` → ReplicatedStorage. The repo is the source of truth for code; changes arrive as commits/PRs Michael can review.
+- **Michael's Mac is the sync point:** he runs the Rojo server (VS Code extension / `rojo serve`), opens the place in Studio, connects the Rojo plugin, playtests, and publishes. You never run on his machine and never need his login.
+- Studio MCP is **optional** now — only if a Devin-side Studio session ever becomes possible. Don't block on it.
+- Models are the exception: Rojo moves code, not models. Free models enter through Studio on Michael's side (see Step 2 for how the audit works under Rojo).
 
 ## Step 2 — ASSET AUDIT GATE (non-negotiable, before anything enters the place)
-Free Creator Store models are the #1 backdoor vector on Roblox. **Audit every script in every free asset before it is inserted into the place.** Reject or strip anything containing: `require(<numeric asset id>)`, `loadstring`, `getfenv`, HttpGet/HttpPost to unknown endpoints, or self-copying scripts (classic names: Virus, Anti-Lag, Weld, Spread, Fire). Check inside model parts, Lighting, and ServerStorage — scripts hide there. Assets in scope (Michael found these free in the Creator Store):
+Free Creator Store models are the #1 backdoor vector on Roblox. **Audit every script in every free asset before it is inserted into the place.** Under Rojo, the mechanics are: Michael saves each candidate model as a file (.rbxm/.rbxmx) into this repo, you audit the script sources in the file (they're readable in the XML/binary), and only audited-clean models get inserted into the place by Michael in Studio. Reject or strip anything containing: `require(<numeric asset id>)`, `loadstring`, `getfenv`, HttpGet/HttpPost to unknown endpoints, or self-copying scripts (classic names: Virus, Anti-Lag, Weld, Spread, Fire). Check inside model parts, Lighting, and ServerStorage — scripts hide there. Assets in scope (Michael found these free in the Creator Store):
 - Full stadium/arena map (sandy field, sky-mural walls, tree at the far end, finish line, wall speakers)
 - Squid Game-style doll model
 - Tracksuit player-rig pack (all numbered 011) — the bot roster
@@ -46,7 +50,7 @@ Is the doll model's **head a separate part** that can rotate independently? The 
 - Eliminations feel fair: the grace period works, no cheap deaths.
 - Knife pickup → stab → keep loop works.
 - Coins award correctly and persist.
-- Report back in this issue with Studio MCP screen captures and console output for each system.
+- Report back in this issue per system: what was built, which repo files implement it, and anything Michael should look at in his playtest (console errors he sees in Studio are the signal — he'll paste them back here).
 
 ## Out of scope (post-POC, do not build)
 Levels 2–3 and the tournament ladder, lobby, champion's crown and board, cosmetics and coin sinks, monetization, public-release polish (including the doll IP question).
