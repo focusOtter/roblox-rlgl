@@ -1,0 +1,9 @@
+# Build artifacts
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+
+# Editor / OS
+.DS_Store
+.vscode/

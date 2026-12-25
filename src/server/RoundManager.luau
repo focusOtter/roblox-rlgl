@@ -1,0 +1,270 @@
+--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
+local ArenaManager = require(script.Parent.ArenaManager)
+local BotManager = require(script.Parent.BotManager)
+local KnifeManager = require(script.Parent.KnifeManager)
+local LightCycleManager = require(script.Parent.LightCycleManager)
+local RunnerRegistry = require(script.Parent.RunnerRegistry)
+
+local RoundManager = {}
+
+local currentPhase: Types.RoundPhase = "Intermission"
+local roundNumber = 0
+
+local function broadcastPhase(phase: Types.RoundPhase, payload: { [string]: any }?)
+	currentPhase = phase
+	local baseData: { [string]: any } = payload or {}
+	baseData.phase = phase
+	baseData.roundNumber = roundNumber
+	baseData.spectatorCFrame = ArenaManager.GetSpectatorCFrame()
+
+	local event = Remotes.GetEvent("RoundStateChanged")
+	if phase == "Countdown" or phase == "Playing" then
+		for _, player in ipairs(Players:GetPlayers()) do
+			local perPlayer = table.clone(baseData)
+			perPlayer.lateJoin = RunnerRegistry.GetByPlayer(player) == nil
+			event:FireClient(player, perPlayer)
+		end
+	else
+		event:FireAllClients(baseData)
+	end
+end
+
+local function preparePlayerForRound(player: Player, spawnCFrame: CFrame): Model?
+	if player.Parent ~= Players then
+		return nil
+	end
+
+	-- Always respawn cleanly so eliminated players return visible and unanchored
+	local ok, err = pcall(function()
+		player:LoadCharacter()
+	end)
+	if not ok then
+		warn(`[RoundManager] LoadCharacter failed for {player.Name}: {err}`)
+		return nil
+	end
+
+	local waitStart = os.clock()
+	while player.Parent == Players and not player.Character and (os.clock() - waitStart) < 5 do
+		task.wait(0.05)
+	end
+
+	if player.Parent ~= Players then
+		return nil
+	end
+
+	local character = player.Character
+	if not character then
+		return nil
+	end
+
+	local rootPart = character:WaitForChild("HumanoidRootPart", 5)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if player.Parent ~= Players or not character.Parent then
+		return nil
+	end
+	if
+		not (rootPart and rootPart:IsA("BasePart")) or not (humanoid and humanoid:IsA("Humanoid"))
+	then
+		return nil
+	end
+
+	rootPart.Anchored = true
+	character:PivotTo(spawnCFrame)
+	humanoid.WalkSpeed = Config.RunnerWalkSpeed
+
+	Remotes.GetEvent("KnifeStateChanged"):FireClient(player, false)
+	return character
+end
+
+local function setHumansFrozen(frozen: boolean)
+	for _, runner in ipairs(RunnerRegistry.GetAll()) do
+		if not runner.isBot and runner.rootPart and runner.rootPart.Parent then
+			runner.rootPart.Anchored = frozen
+		end
+	end
+end
+
+local function runSingleRound()
+	roundNumber += 1
+
+	-- 1. INTERMISSION
+	LightCycleManager.Stop()
+	BotManager.ClearBots()
+	KnifeManager.ClearPickups()
+	RunnerRegistry.Clear()
+
+	broadcastPhase("Intermission", {
+		duration = Config.IntermissionDuration,
+	})
+
+	for remaining = Config.IntermissionDuration, 1, -1 do
+		Remotes.GetEvent("TimerUpdated"):FireAllClients({
+			phase = "Intermission",
+			remaining = remaining,
+		})
+		task.wait(1)
+	end
+
+	-- Wait until at least 1 human player is in the server before starting a round
+	while #Players:GetPlayers() == 0 do
+		task.wait(1)
+	end
+
+	-- 2. SPAWN HUMANS + BOTS AT START LINE & COUNTDOWN
+	local players = Players:GetPlayers()
+	local totalSlots = math.max(Config.TargetRunnerCount, #players)
+
+	for i, player in ipairs(players) do
+		local spawnCF = ArenaManager.GetSpawnCFrame(i, totalSlots)
+		local character = preparePlayerForRound(player, spawnCF)
+		if character then
+			RunnerRegistry.RegisterHuman(player, character)
+		end
+	end
+
+	BotManager.SpawnBotsForRound(#players, #players + 1, totalSlots)
+	KnifeManager.SpawnRoundKnives()
+
+	broadcastPhase("Countdown", {
+		duration = Config.CountdownDuration,
+		totalRunners = #RunnerRegistry.GetAll(),
+	})
+
+	for remaining = Config.CountdownDuration, 1, -1 do
+		Remotes.GetEvent("TimerUpdated"):FireAllClients({
+			phase = "Countdown",
+			remaining = remaining,
+		})
+		task.wait(1)
+	end
+
+	-- 3. PLAYING PHASE (3:00 timer)
+	setHumansFrozen(false)
+	BotManager.SetAIActive(true)
+	LightCycleManager.Start()
+
+	local roundStart = os.clock()
+	broadcastPhase("Playing", {
+		duration = Config.RoundDuration,
+		aliveCount = RunnerRegistry.GetAliveCount(),
+	})
+
+	local lastReportedSecond = -1
+	while true do
+		local elapsed = os.clock() - roundStart
+		local remaining = math.max(0, Config.RoundDuration - elapsed)
+		local wholeSecond = math.ceil(remaining)
+
+		if wholeSecond ~= lastReportedSecond then
+			lastReportedSecond = wholeSecond
+			Remotes.GetEvent("TimerUpdated"):FireAllClients({
+				phase = "Playing",
+				remaining = wholeSecond,
+				aliveCount = RunnerRegistry.GetAliveCount(),
+			})
+		end
+
+		-- Check finish line crossings for all alive runners (humans + bots identically)
+		-- Sort simultaneous tick finishers by furthest distance past the finish line
+		local crossedThisTick: { { runner: Types.Runner, distance: number } } = {}
+		for _, runner in ipairs(RunnerRegistry.GetAlive()) do
+			if runner.rootPart and runner.rootPart.Parent then
+				local pos = runner.rootPart.Position
+				if ArenaManager.HasCrossedFinish(pos) then
+					table.insert(crossedThisTick, {
+						runner = runner,
+						distance = ArenaManager.GetForwardDistance(pos),
+					})
+				end
+			end
+		end
+
+		if #crossedThisTick > 1 then
+			table.sort(crossedThisTick, function(a, b)
+				if a.distance ~= b.distance then
+					return a.distance > b.distance
+				end
+				return a.runner.id < b.runner.id
+			end)
+		end
+
+		for _, entry in ipairs(crossedThisTick) do
+			RunnerRegistry.MarkFinished(entry.runner, elapsed)
+		end
+
+		-- End round if every runner is finished or eliminated
+		if RunnerRegistry.GetAliveCount() == 0 then
+			break
+		end
+
+		-- End round if 3:00 timer expires
+		if remaining <= 0 then
+			for _, runner in ipairs(RunnerRegistry.GetAlive()) do
+				RunnerRegistry.Eliminate(runner, "TimeExpired", nil)
+			end
+			break
+		end
+
+		task.wait(0.1)
+	end
+
+	-- 4. ROUND END — ANNOUNCE WINNERS IN FINISH ORDER
+	LightCycleManager.Stop()
+	BotManager.SetAIActive(false)
+
+	local winners = RunnerRegistry.GetFinishOrder()
+	broadcastPhase("RoundEnd", {
+		duration = Config.RoundEndDisplayDuration,
+		winners = winners,
+	})
+
+	task.wait(Config.RoundEndDisplayDuration)
+end
+
+function RoundManager.StartLoop()
+	Players.PlayerRemoving:Connect(function(player: Player)
+		local runner = RunnerRegistry.GetByPlayer(player)
+		if runner and runner.status == "Alive" then
+			RunnerRegistry.Eliminate(runner, "Left", nil)
+		end
+	end)
+
+	-- Late joiners get synced to the current round state so spectator camera works
+	Players.PlayerAdded:Connect(function(player: Player)
+		task.defer(function()
+			if player.Parent ~= Players then
+				return
+			end
+			local isLateJoin = (currentPhase == "Countdown" or currentPhase == "Playing")
+				and RunnerRegistry.GetByPlayer(player) == nil
+			Remotes.GetEvent("RoundStateChanged"):FireClient(player, {
+				phase = currentPhase,
+				roundNumber = roundNumber,
+				lateJoin = isLateJoin,
+				spectatorCFrame = ArenaManager.GetSpectatorCFrame(),
+			})
+			if isLateJoin then
+				RunnerRegistry.SendSpectatorTargetsToPlayer(player)
+			end
+		end)
+	end)
+
+	task.spawn(function()
+		while true do
+			local ok, err = pcall(runSingleRound)
+			if not ok then
+				warn(`[RoundManager] Round loop error: {err}`)
+				task.wait(2)
+			end
+		end
+	end)
+end
+
+return RoundManager

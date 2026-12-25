@@ -1,0 +1,73 @@
+--!strict
+
+local Config = {
+	-- Round loop
+	IntermissionDuration = 5,
+	CountdownDuration = 3,
+	RoundDuration = 180, -- 3:00 timer
+	RoundEndDisplayDuration = 6,
+	TargetRunnerCount = 10, -- Humans + Bots = 10 total runners
+
+	-- Light cycle
+	GreenMinDuration = 3.0,
+	GreenMaxDuration = 7.0,
+	RedMinDuration = 2.0,
+	RedMaxDuration = 5.0,
+	RedGracePeriod = 0.5, -- 0.5s grace after Red starts before movement counts
+	DollTurnDuration = 0.35,
+
+	-- Movement detection (feet, not arms)
+	MaxRedDisplacement = 0.65, -- Horizontal XZ studs from grace-end snapshot
+	MaxRedHorizontalSpeed = 1.75, -- Horizontal studs/sec during active Red
+	MaxRedVerticalSpeed = 3.5, -- Catches jumping during active Red
+	MaxMoveDirectionMagnitude = 0.15,
+
+	-- Knife mechanics
+	KnifeSpawnCount = 2,
+	KnifePickupRadius = 4.5,
+	KnifeStabRange = 4.5, -- ~4 studs per POC spec
+	KnifeStabCooldown = 0.6,
+	KnifeToolName = "Knife",
+
+	-- Coins (plain "Coins", persisted via DataStore)
+	CoinsDataStoreName = "RLGL_Coins_v1",
+	CoinsPerFinish = 25,
+	CoinsPerStab = 10,
+	CoinsFirstAcrossBonus = 50,
+
+	-- Arena defaults (used when Studio map doesn't supply marker parts)
+	DefaultFieldWidth = 90,
+	DefaultFieldLength = 220,
+	DefaultFloorY = 2,
+	StartLineZ = 95, -- Runners start here and run toward FinishLineZ (-Z)
+	FinishLineZ = -95,
+	DollZ = -112,
+	RunnerWalkSpeed = 16,
+
+	-- Expected Studio asset names (optional — automatic fallbacks created if absent)
+	DollModelName = "Doll",
+	TracksuitRigName = "TracksuitRig",
+	TracksuitRigsFolderName = "TracksuitRigs",
+	ArenaFolderName = "RLGL_Arena",
+	StartLinePartName = "StartLine",
+	FinishLinePartName = "FinishLine",
+	KnifeSpawn1Name = "KnifeSpawn1",
+	KnifeSpawn2Name = "KnifeSpawn2",
+
+	-- Bot personalities
+	BotPersonalities = { "Cheater", "Nervous", "Sprinter", "Stabber" },
+
+	-- Audio cues (optional Roblox asset IDs; leave "" to use safe default built-in/silent fallback)
+	Sounds = {
+		GreenLightCue = "rbxassetid://9119713951",
+		RedLightCue = "rbxassetid://9119720940",
+		DollTurn = "rbxassetid://9119707211",
+		EliminationPoof = "rbxassetid://9119715808",
+		KnifePickup = "rbxassetid://9119717056",
+		KnifeStab = "rbxassetid://9119719376",
+		FinishChime = "rbxassetid://9119713951",
+		CountdownTick = "rbxassetid://9119707211",
+	},
+}
+
+return table.freeze(Config)
