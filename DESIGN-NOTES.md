@@ -40,6 +40,13 @@ Michael's gold-rush insight (2026-12-24, from his Seattle trip): winners sell sh
 3. Devin account + group role + Team Create + Studio MCP config on Devin's machine.
 4. Devin handoff via the usual route (Product Engineer) once the spec is written — per workflow, Edison drafts the spec/handoff, Michael approves.
 
+## Setup progress (2026-12-25)
+- Michael deleted his old template experiences (free-asset places, nothing published) rather than auditing them — fresh start; nothing may be carried over from them into the new place.
+- **Roblox "Groups" are now called "Communities"** (Roblox rebrand; /groups redirects). Same feature: owner, roles, community-owned experiences.
+- **Community created by Michael on 2026-12-25: "Focus Otter"** (his brand name — matches the GitHub org, X handle, and Focus Otter Solutions). Manual approval entry. He already had 270 Robux (group cost 100) and bought more anyway.
+- Repo created: **focusOtter/roblox-rlgl** (from project-template, public) with README, POC-SPEC.md, and these notes pushed (commit a03e182c).
+- Still to do (Michael): publish the POC experience under the Focus Otter community, Team Create on, Studio API access on. Then (Devin): its own Roblox account → Michael adds it to the community with an edit-only role → Studio MCP config on Devin's side. Then Edison drafts the Devin handoff issue in the repo for Michael's approval.
+
 ## POC decision (2026-12-25, Michael)
 - POC first: **one level, free assets, knife mechanics.** Full spec: `~/workspace/roblox-rlgl/POC-SPEC.md`.
 - **Feet-not-arms is confirmed** (Michael: "feet no arms is good though it would rarely matter").

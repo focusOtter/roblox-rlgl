@@ -19,7 +19,7 @@ Prove the core loop end-to-end in one playable round: join → red light/green l
 Levels 2–3 and the tournament ladder, lobby, crown/champions board, cosmetics and coin sinks, monetization, public release polish (incl. the doll IP question).
 
 ## Setup
-Group route: Michael creates the Roblox group (100 Robux; 400 bundle ≈ $4.99 — his purchase, his click). The POC place lives under the group from day one, so POC → production is the same place, no migration. Devin joins with its OWN Roblox account, gets an edit role on group experiences, Team Create ON. Michael never shares his login. Devin connects Roblox Studio MCP (custom stdio) on its own machine.
+Community route (Roblox renamed Groups to Communities): Michael created the **Focus Otter** community on 2026-12-25 (100 Robux). The POC place lives under the community from day one, so POC → production is the same place, no migration. Devin joins with its OWN Roblox account, gets an edit role on community experiences, Team Create ON. Michael never shares his login. Devin connects Roblox Studio MCP (custom stdio) on its own machine. Michael's old template experiences were deleted 2026-12-25 — nothing is carried over from them.
 
 ## Acceptance (Michael playtests)
 A full round runs start to finish; eliminations feel fair (grace period works, no cheap deaths); the knife pickup/stab/keep loop works; coins award correctly; bots exercise every system without a second human in the server.
