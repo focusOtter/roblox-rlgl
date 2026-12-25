@@ -13,9 +13,9 @@ Family Roblox game: Squid Game-style Red Light, Green Light with a knife twist, 
 The experience already exists: **"Red Light, Green Light"**, owned by the **Focus Otter** community (Roblox's renamed Groups), private, Team Create ON, Studio Access to API Services ON. Michael publishes — no publish tool exists in Studio MCP, and that's by design.
 
 ## Step 0 — Access (do this first)
-1. Create your **own** Roblox account. Never ask for Michael's login — account sharing is not on the table.
-2. Send Michael the username (via this issue). He will add the account to the **Focus Otter** community with a role that can edit community experiences — nothing more (no payouts, no admin).
-3. Join the place via Team Create.
+1. The Roblox account already exists: **FocusOtterDevin**. (Roblox's CAPTCHA blocked automated signup, so Michael created it himself on 2026-12-25; credentials come from Michael — the password lives in his 1Password. Never ask for Michael's own login — account sharing is not on the table.)
+2. Michael adds **FocusOtterDevin** to the **Focus Otter** community with a role that can edit community experiences — nothing more (no payouts, no admin). If you can't see the place, say so in this issue.
+3. Join the place via Team Create and confirm access with a comment in this issue.
 
 ## Step 1 — Studio MCP setup
 Build through the **built-in Roblox Studio MCP server** in your own Studio (Assistant Settings → enable Studio as MCP server; connect as a **custom stdio** client — Devin is not in the Quick connect presets). Studio stays open with the place loaded while you work. Scope `execute_luau` sensibly in MCP Permissions. Full review and caveats: DESIGN-NOTES.md.
