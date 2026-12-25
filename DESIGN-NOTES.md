@@ -1,0 +1,48 @@
+# Roblox Family Red Light Green Light — Design Notes
+
+Status: scoping turned into live design on 2026-12-24 (Christmas Eve). Michael paused the session at 23:15 CST for family Christmas video time. Pick up exactly here when he returns.
+
+## Concept
+Family-only Roblox game (Michael, his wife, 3 kids — 5 players) on a free private server. Squid Game Red Light Green Light with a Call of Duty knife twist. Tournament structure across levels.
+
+## Locked decisions (Michael's, 2026-12-24)
+- **Match loop:** Lobby (tracksuits, bots fill field to 10, reigning champion wears the crown) → Level 1 daytime: top 3 advance → Level 2 golden hour: 3 players, longer field, twitchier light timing, more knives, top 2 advance → Level 3 night: duel, first across wins → Podium: crown + Otter Coins payout → back to lobby.
+- **Elimination:** moving on red light = poof to spectator (family-friendly). Spectators get a real spectator camera.
+- **Advancement on timeout:** if the timer dies before 3 finish, the closest 3 by distance advance.
+- **A stab eliminates the victim on the spot** (Michael's tap, 2026-12-24 23:15 CST).
+- **Knife: you keep it — rampage mode** (Michael's tap, 2026-12-24 23:15 CST). No break/drop after a stab.
+- **Feet vs. arm rule (Edison's default, Michael has not vetoed):** the doll watches feet, not arms. Standing next to a victim on red = stab lands safely. Chasing on red = the doll eliminates the chaser too.
+- **Grace period:** ~0.5s after red before movement counts (lag fairness).
+- **Bots:** server-driven NPCs fill the field and double as the test team. Personalities specced: the cheater (moves on red), the nervous one (stops early/starts late), the sprinter (perfect reactions), the stabber (beelines for a knife, hunts nearest player). Bots stay eliminated once out; bots also fill slots on nights when not all 5 family members play.
+- **Rewards:** no Robux prizes (Roblox prohibits in-game Robux awards; group payouts are manual, for collaborators, and group funds only come from sales). Winners get Otter Coins, cosmetics, crown, champions board. Real-world stakes (winner picks dinner, gift card from Dad) stay outside the game.
+- **Look:** Michael picked concept styles 2 (golden hour, premium) and 3 (night red-light dramatic) of the three Edison generated 2026-12-24 — which map to Levels 2 and 3 lighting. Level 1 = daytime playground (style 1).
+
+## Assets found by Michael (all FREE, Creator Store, 2026-12-24 evening)
+- The doll model (Squid Game style). OPEN CHECK: is the head a separate part so it can rotate? Make-or-break for the head-turn.
+- Tracksuit player rigs (all numbered 011) — the bot roster, pre-dressed.
+- Full stadium/arena map (sandy field, sky walls, doll end, finish line, wall speakers).
+- NON-NEGOTIABLE: Devin audits every free model for hidden/backdoor scripts before use (whole maps are the biggest carriers). IP note: doll is recognizably the show's — fine for a private family server; swap for an original design if the game ever goes public.
+
+## Build/setup plan (agreed direction, not yet executed)
+- Platform economics: Studio free, publishing/hosting/private servers free. Only spend = 100 Robux (~$1.25) to create the group. Group creation cost reference: smallest Robux bundle is 400 for $4.99.
+- **Group route (recommended, Michael was about to start):** Michael creates a Roblox Group and the game lives under it; Devin uses its OWN Roblox account, joins the group, gets an edit role; Team Create ON so Michael opens the same place in his Studio and sees Devin's changes. Do NOT share Michael's login with Devin (full account access + datacenter-login security flags).
+- Alternative: repo route (Rojo/.rbxl in GitHub) — zero shared access, slower iteration.
+- **Roblox Studio MCP reviewed by Edison 2026-12-24: 8/10.** Built into Studio (local stdio; Mac binary StudioMCP). ~44 tools: script_read/search/grep/multi_edit, execute_luau, search_game_tree, insert_asset, generate_mesh/material/animation, start_stop_play, get_console_output, screen_capture, character_navigation + simulated keyboard/mouse input. Devin connects as a custom stdio MCP server on its own machine (not in Quick connect presets). Gaps: no publish tool (human click — fits Michael's in-the-loop rule), solo playtests only (fine — bots are server-side), Studio must stay open, execute_luau is arbitrary code execution (scope it in MCP Permissions).
+- Publishing facts: publish is minutes (File → Publish, permissions → Public); delays are asset moderation and the content maturity questionnaire, not a review queue.
+- Browser-vs-Roblox call: this game is HARDER in browser (multiplayer accounts/hosting/sync is the 90%); Roblox gives it free. Edison can't run Studio; build is Devin's lane (Product Engineer) per the standing division.
+
+## Bigger thread (context, not committed)
+Michael's gold-rush insight (2026-12-24, from his Seattle trip): winners sell shovels. Roblox monetization rundown given: game passes, developer products, engagement payouts, DevEx $0.0038/Robux after Roblox's 30% fee, power-law platform (100M+ DAU, $1B+/yr creator payouts, median creator ~nothing; retention + update cadence is the business). AI-era openings Edison named: iteration speed, more shots on goal, and Michael's unfair advantage — audience + content engine ("building a Roblox game with Devin over MCP" as a series) as distribution. Shovel plays that fall out of this build: a vetted RLGL kit for the Creator Store, the content series, a template repo. Nothing committed; Michael was reflecting, not assigning.
+
+## Open items when the session resumes
+1. Finish the game-loop spec (remaining: coin economy details — earn rates/spend sinks; knife spawn counts per level; round timer lengths; doll song/timing randomization ranges).
+2. Michael creates the group (needs the 400 Robux bundle purchase — his money, his click).
+3. Devin account + group role + Team Create + Studio MCP config on Devin's machine.
+4. Devin handoff via the usual route (Product Engineer) once the spec is written — per workflow, Edison drafts the spec/handoff, Michael approves.
+
+## POC decision (2026-12-25, Michael)
+- POC first: **one level, free assets, knife mechanics.** Full spec: `~/workspace/roblox-rlgl/POC-SPEC.md`.
+- **Feet-not-arms is confirmed** (Michael: "feet no arms is good though it would rarely matter").
+- **Coins stay, plain "Coins"** — Michael likes the coin idea but they don't have to be otter-branded. POC pays +25 finish / +10 stab / +50 first across, DataStore-persisted, no spending yet.
+- **Group setup: yes for the POC.** Not strictly required (repo route exists), but the group is what makes Devin iteration fast (Team Create on a group-owned place), it's a one-time ~100 Robux, and the POC place becomes the production place — no migration later. Michael creates it; Devin joins with its own account.
+- Edison's proposed defaults for the full-game spec (coin rates, knives 2/3/1 per level, timers 3:00/3:30/2:00, doll timing ranges incl. L2 fake-out bursts) were presented 2026-12-25 but NOT yet blessed — they apply to the full game, post-POC. Don't treat them as locked.

@@ -1,37 +1,16 @@
-<!--
-  PROJECT TEMPLATE — how every repo starts (see BOOTSTRAP.md for the setup checklist).
-  Replace everything in {braces}, delete the guidance comments, and this becomes the project's README.
--->
+# Roblox RLGL — Family Red Light Green Light
 
-# {Project Name}
+A family-only Roblox game: Squid Game-style Red Light Green Light with a Call of Duty knife twist, built for Michael's family (5 players) on a private server, with bots filling the field.
 
-{One-line hook — what this is and why it exists. Written for a stranger landing cold.}
+**Status:** POC spec stage (2026-12-25). One level, free assets, knife mechanics — proving the core loop before the full tournament version.
 
-![{Project Name}](og-image.png)
+## Start here
+- [POC-SPEC.md](POC-SPEC.md) — what the proof of concept includes, excludes, and how it's accepted.
+- [DESIGN-NOTES.md](DESIGN-NOTES.md) — the full game design: locked decisions, open items, assets, and the setup plan.
+- [HANDOFF.md](HANDOFF.md) — how Michael, Edison, and Devin work together on this repo.
 
-## What this is
-
-{2–4 sentences. The problem, the audience, the current state.}
-
-## Status
-
-{idea | building | live | paused} — last updated {YYYY-MM-DD}
-
-## Links
-
-- Drive folder (notes, media, social): {link}
-- Live site / demo: {link or "not yet"}
-- Related content: {posts, talks, videos}
-
-## How this project runs
-
-- This repo is the source of truth. Code is written by Devin; specs, docs,
-  research, and content start with Edison; Michael routes and approves.
-- Notes and loose material live in the linked Drive folder, not here.
-- Tasks live on the project board; a task is "Ready" only when it names
-  its owner and its done-when. See HANDOFF.md for the full model.
-
-## Goals
-
-- {goal 1}
-- {goal 2}
+## The short version
+- **Cast:** Michael (router + playtester), Edison (spec, planning, QA), Devin (all code — Route to: Product Engineer).
+- **Setup:** the experience lives under a Roblox group Michael owns; Devin builds with its own Roblox account via Team Create + the Roblox Studio MCP. Michael never shares his login.
+- **Asset rule:** every free Creator Store asset gets a script audit by Devin before it enters the place — no exceptions.
+- **POC loop:** red light/green light with a 0.5s grace period, feet-not-arms movement rule, knife pickups (stab = elimination, knife is kept), four test-bot personalities, and Coins for finishing, stabs, and winning.
