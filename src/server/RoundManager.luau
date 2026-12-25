@@ -19,11 +19,21 @@ local roundNumber = 0
 
 local function broadcastPhase(phase: Types.RoundPhase, payload: { [string]: any }?)
 	currentPhase = phase
-	local data: { [string]: any } = payload or {}
-	data.phase = phase
-	data.roundNumber = roundNumber
-	data.spectatorCFrame = ArenaManager.GetSpectatorCFrame()
-	Remotes.GetEvent("RoundStateChanged"):FireAllClients(data)
+	local baseData: { [string]: any } = payload or {}
+	baseData.phase = phase
+	baseData.roundNumber = roundNumber
+	baseData.spectatorCFrame = ArenaManager.GetSpectatorCFrame()
+
+	local event = Remotes.GetEvent("RoundStateChanged")
+	if phase == "Countdown" or phase == "Playing" then
+		for _, player in ipairs(Players:GetPlayers()) do
+			local perPlayer = table.clone(baseData)
+			perPlayer.lateJoin = RunnerRegistry.GetByPlayer(player) == nil
+			event:FireClient(player, perPlayer)
+		end
+	else
+		event:FireAllClients(baseData)
+	end
 end
 
 local function preparePlayerForRound(player: Player, spawnCFrame: CFrame): Model?
@@ -229,12 +239,20 @@ function RoundManager.StartLoop()
 	-- Late joiners get synced to the current round state so spectator camera works
 	Players.PlayerAdded:Connect(function(player: Player)
 		task.defer(function()
+			if player.Parent ~= Players then
+				return
+			end
+			local isLateJoin = (currentPhase == "Countdown" or currentPhase == "Playing")
+				and RunnerRegistry.GetByPlayer(player) == nil
 			Remotes.GetEvent("RoundStateChanged"):FireClient(player, {
 				phase = currentPhase,
 				roundNumber = roundNumber,
-				lateJoin = currentPhase == "Playing",
+				lateJoin = isLateJoin,
 				spectatorCFrame = ArenaManager.GetSpectatorCFrame(),
 			})
+			if isLateJoin then
+				RunnerRegistry.SendSpectatorTargetsToPlayer(player)
+			end
 		end)
 	end)
 

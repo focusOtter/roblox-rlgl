@@ -60,7 +60,14 @@ local function spawnPoofEffect(position: Vector3, reason: Types.EliminationReaso
 	Debris:AddItem(holder, 1.5)
 end
 
-local function broadcastSpectatorTargets()
+local function collectSpectatorTargets(): {
+	{
+		id: string,
+		name: string,
+		isBot: boolean,
+		character: Model,
+	}
+}
 	local targets: { { id: string, name: string, isBot: boolean, character: Model } } = {}
 	for _, runner in pairs(runnersById) do
 		if runner.status == "Alive" and runner.character and runner.character.Parent then
@@ -72,7 +79,15 @@ local function broadcastSpectatorTargets()
 			})
 		end
 	end
-	Remotes.GetEvent("SpectatorTargetsUpdated"):FireAllClients(targets)
+	return targets
+end
+
+local function broadcastSpectatorTargets()
+	Remotes.GetEvent("SpectatorTargetsUpdated"):FireAllClients(collectSpectatorTargets())
+end
+
+function RunnerRegistry.SendSpectatorTargetsToPlayer(player: Player)
+	Remotes.GetEvent("SpectatorTargetsUpdated"):FireClient(player, collectSpectatorTargets())
 end
 
 function RunnerRegistry.Clear()

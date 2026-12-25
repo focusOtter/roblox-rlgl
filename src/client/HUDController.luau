@@ -355,7 +355,16 @@ function HUDController.Init()
 			chantLabel.Text = "Next round starting soon..."
 		elseif data.phase == "Countdown" then
 			winnersModal.Visible = false
-			SpectatorController.Exit()
+			if data.lateJoin then
+				SpectatorController.Enter()
+				showToast(
+					"Round starting — spectating until next round!",
+					Color3.fromRGB(255, 225, 130),
+					4
+				)
+			else
+				SpectatorController.Exit()
+			end
 			lightBanner.BackgroundColor3 = Color3.fromRGB(60, 82, 130)
 			lightTitle.Text = "GET READY!"
 			chantLabel.Text = "Race to the red finish line!"
