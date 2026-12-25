@@ -19,7 +19,14 @@ Prove the core loop end-to-end in one playable round: join → red light/green l
 Levels 2–3 and the tournament ladder, lobby, crown/champions board, cosmetics and coin sinks, monetization, public release polish (incl. the doll IP question).
 
 ## Setup
-Community route (Roblox renamed Groups to Communities): Michael created the **Focus Otter** community on 2026-12-25 (100 Robux). The POC place lives under the community from day one, so POC → production is the same place, no migration. Devin joins with its OWN Roblox account, gets an edit role on community experiences, Team Create ON. Michael never shares his login. Devin connects Roblox Studio MCP (custom stdio) on its own machine. Michael's old template experiences were deleted 2026-12-25 — nothing is carried over from them.
+Community route (Roblox renamed Groups to Communities): Michael created the **Focus Otter** community on 2026-12-25 (100 Robux). The POC place lives under the community from day one, so POC → production is the same place, no migration. Devin joins with its OWN Roblox account, gets an edit role on community experiences, Team Create ON. Michael never shares his login. Michael's old template experiences were deleted 2026-12-25 — nothing is carried over from them.
+
+## Tooling callout — Roblox Studio MCP (required for the build)
+Devin builds through the **built-in Roblox Studio MCP server** running in Devin's own Studio (custom stdio connection — Devin is not in Studio's Quick connect presets; ~10 min config on Devin's side). This is the primary build interface, not an optional extra: script read/search/edit, Luau execution, asset search/insert, play start/stop, console output, and screen captures all flow through it. Notes from Edison's 2026-12-24 review (8/10; full review in DESIGN-NOTES.md):
+- Studio must stay open with the place loaded while Devin works.
+- There is **no publish tool** — Michael clicks publish. That is by design (he stays in the loop).
+- `execute_luau` is arbitrary code execution — scope it in Studio's MCP Permissions on Devin's side.
+- Michael's own Studio MCP can stay OFF. The MCP that matters is Devin's; Michael's side only needs the place published under the community and Team Create on.
 
 ## Acceptance (Michael playtests)
 A full round runs start to finish; eliminations feel fair (grace period works, no cheap deaths); the knife pickup/stab/keep loop works; coins award correctly; bots exercise every system without a second human in the server.
