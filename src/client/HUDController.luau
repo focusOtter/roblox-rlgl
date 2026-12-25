@@ -41,22 +41,26 @@ function HUDController.Init()
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "RLGL_HUD"
 	screenGui.ResetOnSpawn = false
-	screenGui.IgnoreGuiInset = true
+	screenGui.IgnoreGuiInset = false
 	screenGui.Parent = playerGui
 
-	-- TOP CENTER: Light Banner + Chant Subtitle
+	-- TOP CENTER: Light Banner + Chant Subtitle (positioned below top-row pills so phones never overlap)
 	local lightBanner = Instance.new("Frame")
 	lightBanner.Name = "LightBanner"
 	lightBanner.AnchorPoint = Vector2.new(0.5, 0)
-	lightBanner.Position = UDim2.new(0.5, 0, 0, 16)
-	lightBanner.Size = UDim2.fromOffset(360, 74)
+	lightBanner.Position = UDim2.new(0.5, 0, 0, 66)
+	lightBanner.Size = UDim2.new(0.88, 0, 0, 68)
 	lightBanner.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
 	lightBanner.BackgroundTransparency = 0.1
 	lightBanner.Parent = screenGui
 	addCorner(lightBanner, 14)
 
+	local bannerConstraint = Instance.new("UISizeConstraint")
+	bannerConstraint.MaxSize = Vector2.new(380, 68)
+	bannerConstraint.Parent = lightBanner
+
 	local lightTitle = Instance.new("TextLabel")
-	lightTitle.Size = UDim2.new(1, -16, 0, 42)
+	lightTitle.Size = UDim2.new(1, -16, 0, 38)
 	lightTitle.Position = UDim2.fromOffset(8, 4)
 	lightTitle.BackgroundTransparency = 1
 	lightTitle.Font = Enum.Font.GothamBlack
@@ -66,8 +70,8 @@ function HUDController.Init()
 	lightTitle.Parent = lightBanner
 
 	local chantLabel = Instance.new("TextLabel")
-	chantLabel.Size = UDim2.new(1, -16, 0, 22)
-	chantLabel.Position = UDim2.fromOffset(8, 46)
+	chantLabel.Size = UDim2.new(1, -16, 0, 20)
+	chantLabel.Position = UDim2.fromOffset(8, 44)
 	chantLabel.BackgroundTransparency = 1
 	chantLabel.Font = Enum.Font.GothamMedium
 	chantLabel.TextScaled = true
@@ -78,16 +82,16 @@ function HUDController.Init()
 	-- TOP LEFT: Timer + Alive count
 	local timerFrame = Instance.new("Frame")
 	timerFrame.Name = "TimerFrame"
-	timerFrame.Position = UDim2.fromOffset(18, 16)
-	timerFrame.Size = UDim2.fromOffset(170, 56)
+	timerFrame.Position = UDim2.fromOffset(12, 12)
+	timerFrame.Size = UDim2.fromOffset(132, 46)
 	timerFrame.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 	timerFrame.BackgroundTransparency = 0.15
 	timerFrame.Parent = screenGui
 	addCorner(timerFrame, 12)
 
 	local timerLabel = Instance.new("TextLabel")
-	timerLabel.Size = UDim2.new(1, -12, 0, 30)
-	timerLabel.Position = UDim2.fromOffset(6, 4)
+	timerLabel.Size = UDim2.new(1, -10, 0, 24)
+	timerLabel.Position = UDim2.fromOffset(5, 3)
 	timerLabel.BackgroundTransparency = 1
 	timerLabel.Font = Enum.Font.GothamBold
 	timerLabel.TextScaled = true
@@ -96,8 +100,8 @@ function HUDController.Init()
 	timerLabel.Parent = timerFrame
 
 	local aliveLabel = Instance.new("TextLabel")
-	aliveLabel.Size = UDim2.new(1, -12, 0, 20)
-	aliveLabel.Position = UDim2.fromOffset(6, 32)
+	aliveLabel.Size = UDim2.new(1, -10, 0, 16)
+	aliveLabel.Position = UDim2.fromOffset(5, 27)
 	aliveLabel.BackgroundTransparency = 1
 	aliveLabel.Font = Enum.Font.GothamMedium
 	aliveLabel.TextScaled = true
@@ -109,16 +113,16 @@ function HUDController.Init()
 	local coinsFrame = Instance.new("Frame")
 	coinsFrame.Name = "CoinsFrame"
 	coinsFrame.AnchorPoint = Vector2.new(1, 0)
-	coinsFrame.Position = UDim2.new(1, -18, 0, 16)
-	coinsFrame.Size = UDim2.fromOffset(170, 56)
+	coinsFrame.Position = UDim2.new(1, -12, 0, 12)
+	coinsFrame.Size = UDim2.fromOffset(132, 46)
 	coinsFrame.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
 	coinsFrame.BackgroundTransparency = 0.15
 	coinsFrame.Parent = screenGui
 	addCorner(coinsFrame, 12)
 
 	local coinsLabel = Instance.new("TextLabel")
-	coinsLabel.Size = UDim2.new(1, -16, 1, -8)
-	coinsLabel.Position = UDim2.fromOffset(8, 4)
+	coinsLabel.Size = UDim2.new(1, -12, 1, -8)
+	coinsLabel.Position = UDim2.fromOffset(6, 4)
 	coinsLabel.BackgroundTransparency = 1
 	coinsLabel.Font = Enum.Font.GothamBlack
 	coinsLabel.TextScaled = true
@@ -130,8 +134,8 @@ function HUDController.Init()
 	local toastLabel = Instance.new("TextLabel")
 	toastLabel.Name = "ToastLabel"
 	toastLabel.AnchorPoint = Vector2.new(0.5, 0)
-	toastLabel.Position = UDim2.new(0.5, 0, 0, 98)
-	toastLabel.Size = UDim2.fromOffset(440, 34)
+	toastLabel.Position = UDim2.new(0.5, 0, 0, 142)
+	toastLabel.Size = UDim2.new(0.9, 0, 0, 32)
 	toastLabel.BackgroundColor3 = Color3.fromRGB(20, 24, 30)
 	toastLabel.BackgroundTransparency = 0.25
 	toastLabel.Font = Enum.Font.GothamBold
@@ -140,6 +144,10 @@ function HUDController.Init()
 	toastLabel.Visible = false
 	toastLabel.Parent = screenGui
 	addCorner(toastLabel, 10)
+
+	local toastConstraint = Instance.new("UISizeConstraint")
+	toastConstraint.MaxSize = Vector2.new(440, 32)
+	toastConstraint.Parent = toastLabel
 
 	local toastGeneration = 0
 	local function showToast(text: string, color: Color3?, duration: number?)
