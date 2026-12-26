@@ -28,10 +28,19 @@ local Config = {
 
 	-- Knife mechanics
 	KnifeSpawnCount = 2,
+	FinishKnifeSpawnCount = 4,
 	KnifePickupRadius = 4.5,
 	KnifeStabRange = 4.5, -- ~4 studs per POC spec
 	KnifeStabCooldown = 0.6,
 	KnifeToolName = "Knife",
+	FinishKnifeKnockback = 28,
+
+	-- Power-ups
+	PowerUpPickupRadius = 4.5,
+	SpeedBoostDuration = 2.0,
+	SpeedBoostMultiplier = 1.8,
+	ShieldDuration = 4.0,
+	DollInvisibilityDuration = 2.0,
 
 	-- Coins (plain "Coins", persisted via DataStore)
 	CoinsDataStoreName = "RLGL_Coins_v1",
@@ -41,11 +50,11 @@ local Config = {
 
 	-- Arena defaults (used when Studio map doesn't supply marker parts)
 	DefaultFieldWidth = 90,
-	DefaultFieldLength = 220,
+	DefaultFieldLength = 440,
 	DefaultFloorY = 2,
-	StartLineZ = 95, -- Runners start here and run toward FinishLineZ (-Z)
-	FinishLineZ = -95,
-	DollZ = -112,
+	StartLineZ = 190, -- Runners start here and run toward FinishLineZ (-Z)
+	FinishLineZ = -190,
+	DollZ = -207,
 	RunnerWalkSpeed = 16,
 
 	-- Expected Studio asset names (optional — automatic fallbacks created if absent)
@@ -67,12 +76,14 @@ local Config = {
 	-- Audio cues (optional Roblox asset IDs; leave "" to use safe default built-in/silent fallback)
 	Sounds = {
 		GreenLightCue = "rbxassetid://9119713951",
+		GreenLightMusic = "rbxassetid://9119713951",
 		RedLightCue = "rbxassetid://9119720940",
 		DollTurn = "rbxassetid://9119707211",
 		GuardShot = "rbxassetid://9119715808",
 		EliminationPoof = "rbxassetid://9119715808",
 		KnifePickup = "rbxassetid://9119717056",
 		KnifeStab = "rbxassetid://9119719376",
+		PowerUpPickup = "rbxassetid://9119717056",
 		FinishChime = "rbxassetid://9119713951",
 		CountdownTick = "rbxassetid://9119707211",
 	},

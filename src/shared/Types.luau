@@ -10,6 +10,8 @@ export type BotPersonality = "Cheater" | "Nervous" | "Sprinter" | "Stabber"
 
 export type EliminationReason = "MovedOnRed" | "Stabbed" | "TimeExpired" | "Left"
 
+export type PowerUpType = "SpeedBoost" | "Shield" | "DollInvisibility"
+
 export type Runner = {
 	id: string,
 	name: string,
@@ -21,7 +23,12 @@ export type Runner = {
 	rootPart: BasePart?,
 	status: RunnerStatus,
 	hasKnife: boolean,
+	knifePlaySpar: boolean,
+	baseWalkSpeed: number,
 	lastStabTime: number,
+	speedBoostUntil: number,
+	shieldUntil: number,
+	dollInvisibleUntil: number,
 	finishRank: number?,
 	finishTime: number?,
 	stabs: number,

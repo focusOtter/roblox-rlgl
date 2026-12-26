@@ -140,6 +140,26 @@ local function createFallbackArena(): Folder
 		material = Enum.Material.Wood,
 		parent = folder,
 	})
+
+	-- Climbable trunk ladder and a small branch platform in the canopy
+	local climbTruss = Instance.new("TrussPart")
+	climbTruss.Name = "TreeClimbTruss"
+	climbTruss.Size = Vector3.new(2, 20, 2)
+	climbTruss.CFrame = CFrame.new(0, y + 10, Config.DollZ - 7.6)
+	climbTruss.Color = Color3.fromRGB(126, 86, 54)
+	climbTruss.Material = Enum.Material.Wood
+	climbTruss.Anchored = true
+	climbTruss.Parent = folder
+
+	makePart({
+		name = "TreeBranchPlatform",
+		size = Vector3.new(10, 1, 8),
+		cframe = CFrame.new(0, y + 19.4, Config.DollZ - 10),
+		color = Color3.fromRGB(106, 72, 45),
+		material = Enum.Material.Wood,
+		parent = folder,
+	})
+
 	local canopy = makePart({
 		name = "TreeCanopy",
 		size = Vector3.new(18, 12, 18),
@@ -149,6 +169,7 @@ local function createFallbackArena(): Folder
 		parent = folder,
 	})
 	canopy.Shape = Enum.PartType.Ball
+	canopy.CanCollide = false
 
 	-- 2 mid-field edge knife spawn pads
 	local midZ = (Config.StartLineZ + Config.FinishLineZ) / 2
@@ -304,6 +325,25 @@ end
 
 function ArenaManager.GetKnifeSpawnPositions(): { Vector3 }
 	return knifeSpawns
+end
+
+function ArenaManager.GetFinishKnifeSpawnPositions(): { Vector3 }
+	local positions: { Vector3 } = {}
+	local count = math.max(1, Config.FinishKnifeSpawnCount)
+	local lateralSpread = math.min(fieldWidth * 0.32, 24)
+
+	for i = 1, count do
+		local row = math.floor((i - 1) / 2)
+		local side = if i % 2 == 1 then -1 else 1
+		local lateral = side * lateralSpread * (0.35 + row * 0.35)
+		local depth = 9 + row * 7
+		table.insert(
+			positions,
+			finishOrigin + runDirection * depth + rightDirection * lateral + Vector3.new(0, 2.5, 0)
+		)
+	end
+
+	return positions
 end
 
 function ArenaManager.GetDollPosition(): Vector3
