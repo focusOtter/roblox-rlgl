@@ -3,10 +3,12 @@
 Decided by Michael, 2026-12-25: POC first. One level, free assets, knife mechanics. Feet-not-arms confirmed. Coins stay (plain "Coins", not otter-branded).
 
 ## Goal
-Prove the core loop end-to-end in one playable round: join → red light/green light with knives and bots → finish or elimination → coins paid → reset. Everything else (levels 2–3, lobby polish, shop) is post-POC.
+Prove the core loop end-to-end in one playable round: join → fresh-server waiting lobby → host starts red light/green light with knives and bots → finish or elimination → coins paid → reset. Everything else (levels 2–3, full lobby polish, shop) is post-POC.
 
 ## In scope
 - **One level:** the free stadium map (daytime), doll at the far end by the tree, finish line. All free assets script-audited by Devin before use (backdoor check is non-negotiable).
+- **Fresh-server waiting lobby:** a new server waits in "Waiting for players" with the human count visible, no round timer, and no bots. The first human is the host and sees **Start Round**; if they leave before starting, the button passes to the next human. Pressing Start Round begins countdown → play immediately, with bots filling the field to 10. Later rounds keep the short intermission, and mid-round joiners spectate as before.
+- **Spawn orientation:** initial spawns and every round reset place runners at the start line facing downfield toward the finish/doll (`CFrame.lookAt` along the field direction); SpawnLocations are aligned the same way.
 - **Doll check first:** is the free doll's head a separate part that can rotate? If yes, head turns with the light changes. If no, flag it in the handoff report and use the best fallback (rotate upper body / swap head part) — Michael decides from there.
 - **Light cycle:** green 3–7s random, red 2–5s random, 0.5s grace after red before movement counts. Doll calls the lights; head turn synced to the change.
 - **Movement rule (feet, not arms):** elimination is based on character displacement/velocity during red. Arm actions (stabbing) don't count. Moving on red = poof to spectator. Spectators get a spectator camera.
@@ -30,7 +32,7 @@ Community route (Roblox renamed Groups to Communities): Michael created the **Fo
 - Models don't flow through Rojo: free models are audited as files in the repo (Step 2 of the handoff) and inserted by Michael in Studio.
 
 ## Acceptance (Michael playtests)
-A full round runs start to finish; eliminations feel fair (grace period works, no cheap deaths); the knife pickup/stab/keep loop works; coins award correctly; bots exercise every system without a second human in the server.
+A fresh server waits for the host to start the first round; runners spawn facing downfield; a full round runs start to finish; eliminations feel fair (grace period works, no cheap deaths); the knife pickup/stab/keep loop works; coins award correctly; bots exercise every system without a second human in the server.
 
 ## Handoff
 Route to: Roblox Engineer (Michael's dedicated Devin bot for Roblox game dev). Edison drafts, Michael approves, then it files.

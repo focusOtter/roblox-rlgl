@@ -15,8 +15,12 @@ local RunnerRegistry = require(script.Parent.RunnerRegistry)
 
 local RoundManager = {}
 
-local currentPhase: Types.RoundPhase = "Intermission"
+local currentPhase: Types.RoundPhase = "Waiting"
 local roundNumber = 0
+local waitingForFirstRound = true
+local startRoundRequested = false
+local hostPlayer: Player? = nil
+local watchedPlayers: { [Player]: boolean } = {}
 
 local function broadcastPhase(phase: Types.RoundPhase, payload: { [string]: any }?)
 	currentPhase = phase
@@ -37,30 +41,103 @@ local function broadcastPhase(phase: Types.RoundPhase, payload: { [string]: any 
 	end
 end
 
-local function preparePlayerForRound(player: Player, spawnCFrame: CFrame): Model?
-	if player.Parent ~= Players then
-		return nil
+local function assignHostIfNeeded(excludedPlayer: Player?)
+	if hostPlayer and hostPlayer.Parent == Players and hostPlayer ~= excludedPlayer then
+		return
 	end
 
-	-- Always respawn cleanly so eliminated players return visible and unanchored
+	hostPlayer = nil
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= excludedPlayer then
+			hostPlayer = player
+			break
+		end
+	end
+end
+
+local function broadcastWaiting()
+	if not waitingForFirstRound then
+		return
+	end
+
+	assignHostIfNeeded()
+	local host = hostPlayer
+	broadcastPhase("Waiting", {
+		humanCount = #Players:GetPlayers(),
+		hostUserId = if host then host.UserId else 0,
+	})
+end
+
+local function orientLobbyCharacter(player: Player, character: Model)
+	task.defer(function()
+		if currentPhase ~= "Waiting" or startRoundRequested or player.Parent ~= Players then
+			return
+		end
+
+		local rootPart = character:WaitForChild("HumanoidRootPart", 5)
+		if currentPhase ~= "Waiting" or startRoundRequested or player.Parent ~= Players then
+			return
+		end
+		if not (rootPart and rootPart:IsA("BasePart")) then
+			return
+		end
+
+		local players = Players:GetPlayers()
+		local slotIndex = table.find(players, player) or 1
+		character:PivotTo(ArenaManager.GetSpawnCFrame(slotIndex, math.max(1, #players)))
+	end)
+end
+
+local function watchPlayer(player: Player)
+	if watchedPlayers[player] then
+		return
+	end
+	watchedPlayers[player] = true
+
+	player.CharacterAdded:Connect(function(character)
+		orientLobbyCharacter(player, character)
+	end)
+	if player.Character then
+		orientLobbyCharacter(player, player.Character)
+	end
+end
+
+local function respawnPlayerCharacter(player: Player): Model?
+	local nextCharacter: Model? = nil
+	local connection = player.CharacterAdded:Connect(function(character)
+		nextCharacter = character
+	end)
+
 	local ok, err = pcall(function()
 		player:LoadCharacter()
 	end)
 	if not ok then
+		connection:Disconnect()
 		warn(`[RoundManager] LoadCharacter failed for {player.Name}: {err}`)
 		return nil
 	end
 
 	local waitStart = os.clock()
-	while player.Parent == Players and not player.Character and (os.clock() - waitStart) < 5 do
+	while player.Parent == Players and nextCharacter == nil and (os.clock() - waitStart) < 5 do
 		task.wait(0.05)
 	end
+	connection:Disconnect()
 
 	if player.Parent ~= Players then
 		return nil
 	end
+	return nextCharacter
+end
 
-	local character = player.Character
+local function preparePlayerForRound(player: Player, spawnCFrame: CFrame): Model?
+	if player.Parent ~= Players then
+		return nil
+	end
+
+	-- Always respawn cleanly so eliminated players return visible and unanchored.
+	-- Wait for the replacement CharacterAdded event; pivoting the old character is lost
+	-- when LoadCharacter finishes swapping in the new one.
+	local character = respawnPlayerCharacter(player)
 	if not character then
 		return nil
 	end
@@ -92,26 +169,28 @@ local function setHumansFrozen(frozen: boolean)
 	end
 end
 
-local function runSingleRound()
+local function runSingleRound(skipIntermission: boolean)
 	roundNumber += 1
 
-	-- 1. INTERMISSION
+	-- 1. INTERMISSION (skipped only for the host-started first round)
 	LightCycleManager.Stop()
 	BotManager.ClearBots()
 	KnifeManager.ClearPickups()
 	PowerUpManager.ClearPickups()
 	RunnerRegistry.Clear()
 
-	broadcastPhase("Intermission", {
-		duration = Config.IntermissionDuration,
-	})
-
-	for remaining = Config.IntermissionDuration, 1, -1 do
-		Remotes.GetEvent("TimerUpdated"):FireAllClients({
-			phase = "Intermission",
-			remaining = remaining,
+	if not skipIntermission then
+		broadcastPhase("Intermission", {
+			duration = Config.IntermissionDuration,
 		})
-		task.wait(1)
+
+		for remaining = Config.IntermissionDuration, 1, -1 do
+			Remotes.GetEvent("TimerUpdated"):FireAllClients({
+				phase = "Intermission",
+				remaining = remaining,
+			})
+			task.wait(1)
+		end
 	end
 
 	-- Wait until at least 1 human player is in the server before starting a round
@@ -120,6 +199,9 @@ local function runSingleRound()
 	end
 
 	-- 2. SPAWN HUMANS + BOTS AT START LINE & COUNTDOWN
+	-- Mark the phase before potentially slow LoadCharacter calls so anyone joining
+	-- during setup is synchronized as a spectator instead of a stranded runner.
+	currentPhase = "Countdown"
 	local players = Players:GetPlayers()
 	local totalSlots = math.max(Config.TargetRunnerCount, #players)
 
@@ -232,19 +314,42 @@ local function runSingleRound()
 end
 
 function RoundManager.StartLoop()
+	Remotes.GetEvent("StartRoundRequest").OnServerEvent:Connect(function(player: Player)
+		if not waitingForFirstRound or startRoundRequested then
+			return
+		end
+
+		assignHostIfNeeded()
+		if player == hostPlayer then
+			startRoundRequested = true
+		end
+	end)
+
 	Players.PlayerRemoving:Connect(function(player: Player)
+		watchedPlayers[player] = nil
+		if waitingForFirstRound then
+			assignHostIfNeeded(player)
+			task.defer(broadcastWaiting)
+		end
+
 		local runner = RunnerRegistry.GetByPlayer(player)
 		if runner and runner.status == "Alive" then
 			RunnerRegistry.Eliminate(runner, "Left", nil)
 		end
 	end)
 
-	-- Late joiners get synced to the current round state so spectator camera works
-	Players.PlayerAdded:Connect(function(player: Player)
+	local function syncPlayer(player: Player)
 		task.defer(function()
 			if player.Parent ~= Players then
 				return
 			end
+
+			if currentPhase == "Waiting" then
+				broadcastWaiting()
+				return
+			end
+
+			-- Late joiners get synced to the current round state so spectator camera works
 			local isLateJoin = (currentPhase == "Countdown" or currentPhase == "Playing")
 				and RunnerRegistry.GetByPlayer(player) == nil
 			Remotes.GetEvent("RoundStateChanged"):FireClient(player, {
@@ -257,11 +362,31 @@ function RoundManager.StartLoop()
 				RunnerRegistry.SendSpectatorTargetsToPlayer(player)
 			end
 		end)
+	end
+
+	Players.PlayerAdded:Connect(function(player: Player)
+		watchPlayer(player)
+		syncPlayer(player)
 	end)
+	for _, player in ipairs(Players:GetPlayers()) do
+		watchPlayer(player)
+		syncPlayer(player)
+	end
 
 	task.spawn(function()
+		local firstRound = true
 		while true do
-			local ok, err = pcall(runSingleRound)
+			if waitingForFirstRound then
+				broadcastWaiting()
+				while waitingForFirstRound and not startRoundRequested do
+					task.wait(0.2)
+				end
+				waitingForFirstRound = false
+			end
+
+			local skipIntermission = firstRound
+			firstRound = false
+			local ok, err = pcall(runSingleRound, skipIntermission)
 			if not ok then
 				warn(`[RoundManager] Round loop error: {err}`)
 				task.wait(2)
