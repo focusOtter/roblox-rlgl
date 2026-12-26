@@ -242,6 +242,7 @@ function KnifeManager.AttemptStab(attacker: Types.Runner): boolean
 	Remotes.GetEvent("StabVisual"):FireAllClients({
 		attackerId = attacker.id,
 		attackerName = attacker.name,
+		attackerCharacter = attacker.character,
 		position = attackerRoot.Position,
 		hit = bestVictim ~= nil,
 	})

@@ -422,7 +422,7 @@ function BotManager.Init()
 				agent.stopEarlyAt = rng:NextNumber(2.1, 2.8)
 			elseif newState == "RedGrace" then
 				agent.redStartTime = now
-				agent.cheatAt = rng:NextNumber(0.6, 1.3)
+				agent.cheatAt = Config.DollTurnDuration + rng:NextNumber(0.15, 0.85)
 			end
 		end
 	end)

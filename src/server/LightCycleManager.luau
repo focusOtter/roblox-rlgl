@@ -20,14 +20,12 @@ local function setState(newState: Types.LightState, duration: number)
 
 	if newState == "Green" or newState == "Idle" then
 		DollController.SetFacingRunners(false)
-	elseif newState == "RedGrace" or newState == "Red" then
-		DollController.SetFacingRunners(true)
 	end
 
 	Remotes.GetEvent("LightStateChanged"):FireAllClients({
 		state = newState,
 		duration = duration,
-		graceDuration = Config.RedGracePeriod,
+		graceDuration = Config.DollTurnDuration,
 	})
 
 	for _, callback in ipairs(listeners) do
@@ -58,14 +56,15 @@ function LightCycleManager.Start()
 				break
 			end
 
-			-- RED LIGHT GRACE PERIOD (0.5s; doll turns immediately, movement doesn't count yet)
-			setState("RedGrace", Config.RedGracePeriod)
-			task.wait(Config.RedGracePeriod)
-			if not running or cycleGeneration ~= myGen then
+			-- DOLL TURNING (RedGrace): movement is safe while the head is turning;
+			-- Red movement detection only starts once the head-turn tween finishes.
+			setState("RedGrace", Config.DollTurnDuration)
+			local turnCompleted = DollController.TurnAndWait(true)
+			if not turnCompleted or not running or cycleGeneration ~= myGen then
 				break
 			end
 
-			-- RED LIGHT ACTIVE (2-5s random; feet movement eliminates)
+			-- RED LIGHT ACTIVE (2-5s random; head is locked on runners, feet movement eliminates)
 			local redDuration = rng:NextNumber(Config.RedMinDuration, Config.RedMaxDuration)
 			setState("Red", redDuration)
 			task.wait(redDuration)

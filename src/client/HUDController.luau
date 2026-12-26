@@ -13,6 +13,7 @@ local HUDController = {}
 
 local localPlayer = Players.LocalPlayer
 local chantGeneration = 0
+local spectateDelayGeneration = 0
 
 -- Original non-copyrighted RLGL chant beats played during Green Light
 local CHANT_BEATS = {
@@ -321,7 +322,7 @@ function HUDController.Init()
 		elseif data.state == "RedGrace" then
 			lightBanner.BackgroundColor3 = Color3.fromRGB(220, 145, 30)
 			lightTitle.Text = "FREEZE!"
-			chantLabel.Text = "Stop your feet! (0.5s grace)"
+			chantLabel.Text = "Doll turning — stop before it locks on!"
 			AudioController.Play("DollTurn", 1.0, 0.75)
 			AudioController.Play("RedLightCue", 1.0, 0.75)
 		elseif data.state == "Red" then
@@ -348,12 +349,14 @@ function HUDController.Init()
 		end
 
 		if data.phase == "Intermission" then
+			spectateDelayGeneration += 1
 			winnersModal.Visible = false
 			SpectatorController.Exit()
 			lightBanner.BackgroundColor3 = Color3.fromRGB(35, 45, 62)
 			lightTitle.Text = `INTERMISSION — ROUND {data.roundNumber}`
 			chantLabel.Text = "Next round starting soon..."
 		elseif data.phase == "Countdown" then
+			spectateDelayGeneration += 1
 			winnersModal.Visible = false
 			if data.lateJoin then
 				SpectatorController.Enter()
@@ -433,9 +436,12 @@ function HUDController.Init()
 		reason: Types.EliminationReason,
 		killerName: string?,
 		aliveCount: number,
+		spectateDelay: number?,
 	})
 		aliveLabel.Text = `Runners: {data.aliveCount}`
-		AudioController.Play("EliminationPoof", 1.0, 0.5)
+		if data.reason ~= "MovedOnRed" and data.reason ~= "TimeExpired" then
+			AudioController.Play("EliminationPoof", 1.0, 0.5)
+		end
 
 		if data.reason == "Stabbed" and data.killerName then
 			showToast(`{data.killerName} stabbed {data.name}!`, Color3.fromRGB(255, 110, 110), 3)
@@ -446,7 +452,18 @@ function HUDController.Init()
 		end
 
 		if data.playerUserId == localPlayer.UserId then
-			SpectatorController.Enter()
+			local delaySeconds = data.spectateDelay or 0
+			if delaySeconds > 0 then
+				spectateDelayGeneration += 1
+				local myGen = spectateDelayGeneration
+				task.delay(delaySeconds, function()
+					if spectateDelayGeneration == myGen then
+						SpectatorController.Enter()
+					end
+				end)
+			else
+				SpectatorController.Enter()
+			end
 		end
 	end)
 

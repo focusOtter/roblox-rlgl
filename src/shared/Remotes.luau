@@ -15,6 +15,7 @@ local REMOTE_EVENTS = {
 	"KnifeStateChanged",
 	"StabRequest",
 	"StabVisual",
+	"GuardShot",
 	"SpectatorTargetsUpdated",
 	"Announcement",
 }
