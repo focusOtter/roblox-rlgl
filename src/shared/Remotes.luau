@@ -17,6 +17,7 @@ local REMOTE_EVENTS = {
 	"StabVisual",
 	"GuardShot",
 	"SpectatorTargetsUpdated",
+	"PowerUpCollected",
 	"Announcement",
 }
 

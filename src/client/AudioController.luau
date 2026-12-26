@@ -36,11 +36,37 @@ function AudioController.Play(key: string, playbackSpeed: number?, volume: numbe
 	end
 
 	pcall(function()
+		sound.Looped = false
 		sound.PlaybackSpeed = playbackSpeed or 1
 		sound.Volume = volume or 0.65
 		sound:Stop()
 		sound:Play()
 	end)
+end
+
+function AudioController.PlayLoop(key: string, volume: number?)
+	local sound = getSound(key)
+	if not sound then
+		return
+	end
+
+	pcall(function()
+		sound.Looped = true
+		sound.PlaybackSpeed = 1
+		sound.Volume = volume or 0.45
+		if not sound.IsPlaying then
+			sound:Play()
+		end
+	end)
+end
+
+function AudioController.Stop(key: string)
+	local sound = soundCache[key]
+	if sound then
+		pcall(function()
+			sound:Stop()
+		end)
+	end
 end
 
 return AudioController

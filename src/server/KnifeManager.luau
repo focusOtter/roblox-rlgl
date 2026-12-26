@@ -11,9 +11,12 @@ local RunnerRegistry = require(script.Parent.RunnerRegistry)
 
 local KnifeManager = {}
 
+type PickupZone = "Field" | "Finish"
+
 type PickupEntry = {
 	model: Model,
 	basePosition: Vector3,
+	zone: PickupZone,
 	active: boolean,
 }
 
@@ -66,7 +69,7 @@ local function buildKnifeParts(parent: Instance, handleCFrame: CFrame, anchored:
 	return handle
 end
 
-local function createPickupModel(position: Vector3, index: number): Model
+local function createPickupModel(position: Vector3, index: number, playSpar: boolean): Model
 	local model = Instance.new("Model")
 	model.Name = `KnifePickup_{index}`
 
@@ -74,14 +77,17 @@ local function createPickupModel(position: Vector3, index: number): Model
 		buildKnifeParts(model, CFrame.new(position) * CFrame.Angles(0, 0, math.rad(25)), true)
 	model.PrimaryPart = handle
 
+	local glowColor = if playSpar
+		then Color3.fromRGB(90, 220, 255)
+		else Color3.fromRGB(255, 210, 70)
 	local highlight = Instance.new("Highlight")
-	highlight.FillColor = Color3.fromRGB(255, 210, 70)
+	highlight.FillColor = glowColor
 	highlight.FillTransparency = 0.65
-	highlight.OutlineColor = Color3.fromRGB(255, 240, 140)
+	highlight.OutlineColor = glowColor
 	highlight.Parent = model
 
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 215, 90)
+	light.Color = glowColor
 	light.Range = 10
 	light.Brightness = 1.8
 	light.Parent = handle
@@ -149,12 +155,13 @@ local function attachBotKnifeVisual(runner: Types.Runner)
 	weld.Parent = handle
 end
 
-local function awardKnifeToRunner(runner: Types.Runner)
-	if runner.hasKnife or runner.status ~= "Alive" then
+local function awardKnifeToRunner(runner: Types.Runner, playSpar: boolean)
+	if runner.hasKnife or runner.status == "Eliminated" then
 		return
 	end
 
 	runner.hasKnife = true
+	runner.knifePlaySpar = playSpar
 	if runner.isBot then
 		attachBotKnifeVisual(runner)
 	else
@@ -162,8 +169,10 @@ local function awardKnifeToRunner(runner: Types.Runner)
 	end
 
 	Remotes.GetEvent("Announcement"):FireAllClients({
-		text = `{runner.name} picked up a KNIFE!`,
-		color = Color3.fromRGB(255, 200, 75),
+		text = if playSpar
+			then `{runner.name} picked up a PLAY-SPAR knife!`
+			else `{runner.name} picked up a KNIFE!`,
+		color = if playSpar then Color3.fromRGB(90, 220, 255) else Color3.fromRGB(255, 200, 75),
 		duration = 2.5,
 	})
 end
@@ -187,30 +196,66 @@ function KnifeManager.SpawnRoundKnives()
 		pickupsFolder = folder
 	end
 
-	local positions = ArenaManager.GetKnifeSpawnPositions()
-	for i, pos in ipairs(positions) do
-		local model = createPickupModel(pos, i)
+	local pickupIndex = 0
+	local function spawnPickup(position: Vector3, zone: PickupZone)
+		pickupIndex += 1
+		local model = createPickupModel(position, pickupIndex, zone == "Finish")
 		model.Parent = pickupsFolder
 		table.insert(pickups, {
 			model = model,
-			basePosition = pos,
+			basePosition = position,
+			zone = zone,
 			active = true,
 		})
+	end
+
+	for _, pos in ipairs(ArenaManager.GetKnifeSpawnPositions()) do
+		spawnPickup(pos, "Field")
+	end
+	for _, pos in ipairs(ArenaManager.GetFinishKnifeSpawnPositions()) do
+		spawnPickup(pos, "Finish")
 	end
 end
 
 function KnifeManager.GetAvailablePickupPositions(): { Vector3 }
 	local available: { Vector3 } = {}
 	for _, entry in ipairs(pickups) do
-		if entry.active then
+		if entry.active and entry.zone == "Field" then
 			table.insert(available, entry.basePosition)
 		end
 	end
 	return available
 end
 
+local function isKnifeParticipant(runner: Types.Runner): boolean
+	return runner.status == "Alive" or runner.status == "Finished"
+end
+
+local function knockbackVictim(victim: Types.Runner, attackerRoot: BasePart, strengthScale: number)
+	local victimRoot = victim.rootPart
+	if not victimRoot or not victimRoot.Parent then
+		return
+	end
+
+	local delta = victimRoot.Position - attackerRoot.Position
+	local flat = Vector3.new(delta.X, 0, delta.Z)
+	local direction = if flat.Magnitude > 0.05 then flat.Unit else attackerRoot.CFrame.LookVector
+	victimRoot.AssemblyLinearVelocity = direction * (Config.FinishKnifeKnockback * strengthScale)
+		+ Vector3.new(0, 8 * strengthScale, 0)
+end
+
+local function consumeShield(runner: Types.Runner)
+	runner.shieldUntil = 0
+	if runner.character then
+		local shield = runner.character:FindFirstChild("RLGL_PowerUpShield")
+		if shield then
+			shield:Destroy()
+		end
+	end
+end
+
 function KnifeManager.AttemptStab(attacker: Types.Runner): boolean
-	if attacker.status ~= "Alive" or not attacker.hasKnife then
+	if not isKnifeParticipant(attacker) or not attacker.hasKnife then
 		return false
 	end
 
@@ -225,12 +270,17 @@ function KnifeManager.AttemptStab(attacker: Types.Runner): boolean
 		return false
 	end
 
-	-- Find nearest alive target within stab range (~4.5 studs)
+	-- Find nearest active target within stab range (~4.5 studs)
 	local bestVictim: Types.Runner? = nil
 	local bestDist = Config.KnifeStabRange
 
-	for _, candidate in ipairs(RunnerRegistry.GetAlive()) do
-		if candidate.id ~= attacker.id and candidate.rootPart and candidate.rootPart.Parent then
+	for _, candidate in ipairs(RunnerRegistry.GetAll()) do
+		if
+			candidate.id ~= attacker.id
+			and isKnifeParticipant(candidate)
+			and candidate.rootPart
+			and candidate.rootPart.Parent
+		then
 			local dist = (candidate.rootPart.Position - attackerRoot.Position).Magnitude
 			if dist <= bestDist then
 				bestDist = dist
@@ -248,6 +298,27 @@ function KnifeManager.AttemptStab(attacker: Types.Runner): boolean
 	})
 
 	if bestVictim then
+		local playSparOnly = attacker.status == "Finished"
+			or attacker.knifePlaySpar
+			or bestVictim.status == "Finished"
+
+		if os.clock() < bestVictim.shieldUntil then
+			consumeShield(bestVictim)
+			knockbackVictim(bestVictim, attackerRoot, 0.6)
+			Remotes.GetEvent("Announcement"):FireAllClients({
+				text = `{bestVictim.name}'s shield blocked a knife!`,
+				color = Color3.fromRGB(130, 150, 255),
+				duration = 2.2,
+			})
+			return true
+		end
+
+		if playSparOnly then
+			-- Finish-zone knives are toy sparring knives: dramatic knockback, never elimination.
+			knockbackVictim(bestVictim, attackerRoot, 1)
+			return true
+		end
+
 		-- Instant elimination; attacker keeps the knife (rampage mode)
 		RunnerRegistry.Eliminate(bestVictim, "Stabbed", attacker)
 		return true
@@ -270,7 +341,7 @@ function KnifeManager.Init()
 
 	heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
-		local aliveRunners = RunnerRegistry.GetAlive()
+		local runners = RunnerRegistry.GetAll()
 
 		for _, entry in ipairs(pickups) do
 			if entry.active and entry.model.Parent then
@@ -279,14 +350,23 @@ function KnifeManager.Init()
 				local rot = CFrame.Angles(0, elapsed * 2.2, math.rad(25))
 				entry.model:PivotTo(CFrame.new(entry.basePosition + Vector3.new(0, bobY, 0)) * rot)
 
-				-- Walk-over pickup check (identical for humans and bots)
-				for _, runner in ipairs(aliveRunners) do
-					if not runner.hasKnife and runner.rootPart and runner.rootPart.Parent then
+				-- Walk-over pickup check. Race knives belong to Alive runners; finish-zone
+				-- sparring knives are for runners who already crossed the line.
+				for _, runner in ipairs(runners) do
+					local eligible = if entry.zone == "Finish"
+						then runner.status == "Finished"
+						else runner.status == "Alive"
+					if
+						eligible
+						and not runner.hasKnife
+						and runner.rootPart
+						and runner.rootPart.Parent
+					then
 						local dist = (runner.rootPart.Position - entry.basePosition).Magnitude
 						if dist <= Config.KnifePickupRadius then
 							entry.active = false
 							entry.model:Destroy()
-							awardKnifeToRunner(runner)
+							awardKnifeToRunner(runner, entry.zone == "Finish")
 							break
 						end
 					end

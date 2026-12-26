@@ -85,8 +85,9 @@ function MovementDetector.Init()
 			return
 		end
 
+		local now = os.clock()
 		for _, runner in ipairs(RunnerRegistry.GetAlive()) do
-			if isMovingFeet(runner) then
+			if runner.dollInvisibleUntil < now and isMovingFeet(runner) then
 				RunnerRegistry.Eliminate(runner, "MovedOnRed", nil)
 			end
 		end

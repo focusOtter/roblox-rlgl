@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -251,6 +252,15 @@ function KnifeClientController.Init()
 	if localPlayer.Character then
 		bindKnifeTool(localPlayer.Character)
 	end
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+		if gameProcessed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.F then
+			KnifeClientController.RequestStab()
+		end
+	end)
 
 	Remotes.GetEvent("KnifeStateChanged").OnClientEvent:Connect(function(equipped: boolean)
 		hasKnife = equipped

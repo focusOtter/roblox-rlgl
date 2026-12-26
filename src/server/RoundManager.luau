@@ -10,6 +10,7 @@ local ArenaManager = require(script.Parent.ArenaManager)
 local BotManager = require(script.Parent.BotManager)
 local KnifeManager = require(script.Parent.KnifeManager)
 local LightCycleManager = require(script.Parent.LightCycleManager)
+local PowerUpManager = require(script.Parent.PowerUpManager)
 local RunnerRegistry = require(script.Parent.RunnerRegistry)
 
 local RoundManager = {}
@@ -98,6 +99,7 @@ local function runSingleRound()
 	LightCycleManager.Stop()
 	BotManager.ClearBots()
 	KnifeManager.ClearPickups()
+	PowerUpManager.ClearPickups()
 	RunnerRegistry.Clear()
 
 	broadcastPhase("Intermission", {
@@ -131,6 +133,7 @@ local function runSingleRound()
 
 	BotManager.SpawnBotsForRound(#players, #players + 1, totalSlots)
 	KnifeManager.SpawnRoundKnives()
+	PowerUpManager.SpawnRoundPowerUps()
 
 	broadcastPhase("Countdown", {
 		duration = Config.CountdownDuration,

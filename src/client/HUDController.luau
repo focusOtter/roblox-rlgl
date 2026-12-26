@@ -45,39 +45,38 @@ function HUDController.Init()
 	screenGui.IgnoreGuiInset = false
 	screenGui.Parent = playerGui
 
-	-- TOP CENTER: Light Banner + Chant Subtitle (positioned below top-row pills so phones never overlap)
+	-- TOP LEFT: compact light indicator beside the timer so the doll is never covered
 	local lightBanner = Instance.new("Frame")
 	lightBanner.Name = "LightBanner"
-	lightBanner.AnchorPoint = Vector2.new(0.5, 0)
-	lightBanner.Position = UDim2.new(0.5, 0, 0, 66)
-	lightBanner.Size = UDim2.new(0.88, 0, 0, 68)
+	lightBanner.Position = UDim2.fromOffset(152, 12)
+	lightBanner.Size = UDim2.fromOffset(156, 46)
 	lightBanner.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
-	lightBanner.BackgroundTransparency = 0.1
+	lightBanner.BackgroundTransparency = 0.15
 	lightBanner.Parent = screenGui
-	addCorner(lightBanner, 14)
+	addCorner(lightBanner, 12)
 
 	local bannerConstraint = Instance.new("UISizeConstraint")
-	bannerConstraint.MaxSize = Vector2.new(380, 68)
+	bannerConstraint.MaxSize = Vector2.new(156, 46)
 	bannerConstraint.Parent = lightBanner
 
 	local lightTitle = Instance.new("TextLabel")
-	lightTitle.Size = UDim2.new(1, -16, 0, 38)
-	lightTitle.Position = UDim2.fromOffset(8, 4)
+	lightTitle.Size = UDim2.new(1, -12, 0, 25)
+	lightTitle.Position = UDim2.fromOffset(6, 3)
 	lightTitle.BackgroundTransparency = 1
 	lightTitle.Font = Enum.Font.GothamBlack
 	lightTitle.TextScaled = true
 	lightTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-	lightTitle.Text = "WAITING FOR ROUND"
+	lightTitle.Text = "WAITING"
 	lightTitle.Parent = lightBanner
 
 	local chantLabel = Instance.new("TextLabel")
-	chantLabel.Size = UDim2.new(1, -16, 0, 20)
-	chantLabel.Position = UDim2.fromOffset(8, 44)
+	chantLabel.Size = UDim2.new(1, -12, 0, 13)
+	chantLabel.Position = UDim2.fromOffset(6, 30)
 	chantLabel.BackgroundTransparency = 1
 	chantLabel.Font = Enum.Font.GothamMedium
 	chantLabel.TextScaled = true
 	chantLabel.TextColor3 = Color3.fromRGB(220, 228, 240)
-	chantLabel.Text = "Get ready at the start line"
+	chantLabel.Text = "Get ready"
 	chantLabel.Parent = lightBanner
 
 	-- TOP LEFT: Timer + Alive count
@@ -131,12 +130,12 @@ function HUDController.Init()
 	coinsLabel.Text = "Coins: 0"
 	coinsLabel.Parent = coinsFrame
 
-	-- ANNOUNCEMENT TOAST (under light banner)
+	-- ANNOUNCEMENT TOAST (low on the screen so it never covers the doll)
 	local toastLabel = Instance.new("TextLabel")
 	toastLabel.Name = "ToastLabel"
-	toastLabel.AnchorPoint = Vector2.new(0.5, 0)
-	toastLabel.Position = UDim2.new(0.5, 0, 0, 142)
-	toastLabel.Size = UDim2.new(0.9, 0, 0, 32)
+	toastLabel.AnchorPoint = Vector2.new(0.5, 1)
+	toastLabel.Position = UDim2.new(0.5, 0, 1, -92)
+	toastLabel.Size = UDim2.new(0.9, 0, 0, 28)
 	toastLabel.BackgroundColor3 = Color3.fromRGB(20, 24, 30)
 	toastLabel.BackgroundTransparency = 0.25
 	toastLabel.Font = Enum.Font.GothamBold
@@ -232,7 +231,7 @@ function HUDController.Init()
 	stabBtn.Font = Enum.Font.GothamBlack
 	stabBtn.TextScaled = true
 	stabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	stabBtn.Text = "STAB (Click)"
+	stabBtn.Text = "STAB (F)"
 	stabBtn.Visible = false
 	stabBtn.Parent = screenGui
 	addCorner(stabBtn, 14)
@@ -307,8 +306,9 @@ function HUDController.Init()
 
 		if data.state == "Green" then
 			lightBanner.BackgroundColor3 = Color3.fromRGB(32, 156, 78)
-			lightTitle.Text = "GREEN LIGHT — GO!"
-			AudioController.Play("GreenLightCue", 1.0, 0.7)
+			lightTitle.Text = "GREEN"
+			AudioController.Play("GreenLightCue", 1.0, 0.5)
+			AudioController.PlayLoop("GreenLightMusic", 0.35)
 
 			-- Original rhythmic chant subtitles during Green Light
 			task.spawn(function()
@@ -320,19 +320,22 @@ function HUDController.Init()
 				end
 			end)
 		elseif data.state == "RedGrace" then
+			AudioController.Stop("GreenLightMusic")
 			lightBanner.BackgroundColor3 = Color3.fromRGB(220, 145, 30)
-			lightTitle.Text = "FREEZE!"
-			chantLabel.Text = "Doll turning — stop before it locks on!"
+			lightTitle.Text = "FREEZE"
+			chantLabel.Text = "Doll turning"
 			AudioController.Play("DollTurn", 1.0, 0.75)
 			AudioController.Play("RedLightCue", 1.0, 0.75)
 		elseif data.state == "Red" then
+			AudioController.Stop("GreenLightMusic")
 			lightBanner.BackgroundColor3 = Color3.fromRGB(205, 40, 45)
-			lightTitle.Text = "RED LIGHT — STOP!"
-			chantLabel.Text = "Don't move your feet! (Stabbing still is legal)"
+			lightTitle.Text = "RED"
+			chantLabel.Text = "Stay still"
 		else
+			AudioController.Stop("GreenLightMusic")
 			lightBanner.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
-			lightTitle.Text = "RED LIGHT, GREEN LIGHT"
-			chantLabel.Text = "Get ready..."
+			lightTitle.Text = "RLGL"
+			chantLabel.Text = "Get ready"
 		end
 	end)
 
@@ -353,8 +356,8 @@ function HUDController.Init()
 			winnersModal.Visible = false
 			SpectatorController.Exit()
 			lightBanner.BackgroundColor3 = Color3.fromRGB(35, 45, 62)
-			lightTitle.Text = `INTERMISSION — ROUND {data.roundNumber}`
-			chantLabel.Text = "Next round starting soon..."
+			lightTitle.Text = `ROUND {data.roundNumber}`
+			chantLabel.Text = "Starting soon"
 		elseif data.phase == "Countdown" then
 			spectateDelayGeneration += 1
 			winnersModal.Visible = false
@@ -369,8 +372,8 @@ function HUDController.Init()
 				SpectatorController.Exit()
 			end
 			lightBanner.BackgroundColor3 = Color3.fromRGB(60, 82, 130)
-			lightTitle.Text = "GET READY!"
-			chantLabel.Text = "Race to the red finish line!"
+			lightTitle.Text = "READY"
+			chantLabel.Text = "At the start line"
 		elseif data.phase == "Playing" then
 			winnersModal.Visible = false
 			if data.lateJoin then
@@ -492,6 +495,23 @@ function HUDController.Init()
 	})
 		coinsLabel.Text = `Coins: {data.total}`
 		showToast(`+{data.amount} Coins — {data.reason}`, Color3.fromRGB(255, 220, 85), 3.2)
+	end)
+
+	Remotes.GetEvent("PowerUpCollected").OnClientEvent:Connect(function(data: {
+		powerUpType: Types.PowerUpType,
+		runnerName: string,
+		playerUserId: number?,
+	})
+		local labels: { [Types.PowerUpType]: string } = {
+			SpeedBoost = "SPEED BOOST",
+			Shield = "SHIELD",
+			DollInvisibility = "DOLL CLOAK",
+		}
+		local label = labels[data.powerUpType] or "POWER-UP"
+		showToast(`{data.runnerName} got {label}!`, Color3.fromRGB(125, 220, 255), 2.2)
+		if data.playerUserId == localPlayer.UserId then
+			AudioController.Play("PowerUpPickup", 1.15, 0.75)
+		end
 	end)
 
 	Remotes.GetEvent("Announcement").OnClientEvent:Connect(function(data: {
