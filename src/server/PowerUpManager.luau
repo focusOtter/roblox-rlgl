@@ -44,6 +44,10 @@ local POWER_UP_ORDER: { Types.PowerUpType } = {
 	"DollInvisibility",
 }
 
+local INVISIBILITY_TRANSPARENCY = 0.55
+local PRE_CLOAK_TRANSPARENCY_ATTRIBUTE = "RLGL_PreCloakTransparency"
+local DOLL_INVISIBLE_ATTRIBUTE = "RLGL_DollInvisible"
+
 local function createPickupModel(
 	powerUpType: Types.PowerUpType,
 	position: Vector3,
@@ -155,6 +159,61 @@ local function refreshShieldVisual(runner: Types.Runner)
 	end
 end
 
+local function applyDollInvisibilityVisual(runner: Types.Runner)
+	local character = runner.character
+	if not character or runner.status == "Eliminated" then
+		return
+	end
+
+	character:SetAttribute(DOLL_INVISIBLE_ATTRIBUTE, true)
+	for _, desc in ipairs(character:GetDescendants()) do
+		if desc:IsA("BasePart") or desc:IsA("Decal") then
+			if desc:GetAttribute(PRE_CLOAK_TRANSPARENCY_ATTRIBUTE) == nil then
+				desc:SetAttribute(PRE_CLOAK_TRANSPARENCY_ATTRIBUTE, desc.Transparency)
+			end
+
+			local originalTransparency = desc:GetAttribute(PRE_CLOAK_TRANSPARENCY_ATTRIBUTE)
+			if typeof(originalTransparency) == "number" then
+				local cloakedTransparency =
+					math.max(originalTransparency, INVISIBILITY_TRANSPARENCY)
+				if desc.Transparency < cloakedTransparency then
+					desc.Transparency = cloakedTransparency
+				end
+			end
+		end
+	end
+end
+
+local function restoreDollInvisibilityVisual(runner: Types.Runner)
+	local character = runner.character
+	if not character or runner.status == "Eliminated" then
+		return
+	end
+
+	character:SetAttribute(DOLL_INVISIBLE_ATTRIBUTE, nil)
+	for _, desc in ipairs(character:GetDescendants()) do
+		if desc:IsA("BasePart") or desc:IsA("Decal") then
+			local originalTransparency = desc:GetAttribute(PRE_CLOAK_TRANSPARENCY_ATTRIBUTE)
+			if typeof(originalTransparency) == "number" then
+				desc.Transparency = originalTransparency
+				desc:SetAttribute(PRE_CLOAK_TRANSPARENCY_ATTRIBUTE, nil)
+			end
+		end
+	end
+end
+
+local function applyDollInvisibility(runner: Types.Runner)
+	runner.dollInvisibleUntil = os.clock() + Config.DollInvisibilityDuration
+	applyDollInvisibilityVisual(runner)
+
+	task.delay(Config.DollInvisibilityDuration, function()
+		if os.clock() >= runner.dollInvisibleUntil - 0.05 then
+			runner.dollInvisibleUntil = 0
+			restoreDollInvisibilityVisual(runner)
+		end
+	end)
+end
+
 local function applySpeedBoost(runner: Types.Runner)
 	local humanoid = runner.humanoid
 	runner.speedBoostUntil = os.clock() + Config.SpeedBoostDuration
@@ -187,7 +246,7 @@ local function applyPowerUp(runner: Types.Runner, powerUpType: Types.PowerUpType
 	elseif powerUpType == "Shield" then
 		applyShield(runner)
 	elseif powerUpType == "DollInvisibility" then
-		runner.dollInvisibleUntil = os.clock() + Config.DollInvisibilityDuration
+		applyDollInvisibility(runner)
 	end
 
 	Remotes.GetEvent("PowerUpCollected"):FireAllClients({
@@ -195,6 +254,26 @@ local function applyPowerUp(runner: Types.Runner, powerUpType: Types.PowerUpType
 		runnerName = runner.name,
 		playerUserId = if runner.player then runner.player.UserId else nil,
 	})
+end
+
+function PowerUpManager.IsDollInvisibilityPickupInRange(runner: Types.Runner): boolean
+	if not runner.rootPart or not runner.rootPart.Parent then
+		return false
+	end
+
+	for _, entry in ipairs(pickups) do
+		if
+			entry.active
+			and entry.powerUpType == "DollInvisibility"
+			and entry.model.Parent
+			and (runner.rootPart.Position - entry.basePosition).Magnitude
+				<= Config.PowerUpPickupRadius
+		then
+			return true
+		end
+	end
+
+	return false
 end
 
 function PowerUpManager.ClearPickups()
@@ -235,6 +314,14 @@ function PowerUpManager.Init()
 
 	heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
+
+		local now = os.clock()
+		for _, runner in ipairs(RunnerRegistry.GetAll()) do
+			if runner.dollInvisibleUntil > now and runner.status ~= "Eliminated" then
+				applyDollInvisibilityVisual(runner)
+			end
+		end
+
 		if #pickups == 0 then
 			return
 		end
