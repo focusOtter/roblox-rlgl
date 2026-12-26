@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DollController = require(script.Parent.DollController)
 local LightCycleManager = require(script.Parent.LightCycleManager)
+local PowerUpManager = require(script.Parent.PowerUpManager)
 local RunnerRegistry = require(script.Parent.RunnerRegistry)
 
 local MovementDetector = {}
@@ -87,7 +88,13 @@ function MovementDetector.Init()
 
 		local now = os.clock()
 		for _, runner in ipairs(RunnerRegistry.GetAlive()) do
-			if runner.dollInvisibleUntil >= now then
+			-- Pickup and elimination checks both run on Heartbeat. Treat a runner touching
+			-- the cloak pickup as already cloaked so frame ordering cannot eliminate them
+			-- in the same step that the pickup is collected.
+			if
+				runner.dollInvisibleUntil >= now
+				or PowerUpManager.IsDollInvisibilityPickupInRange(runner)
+			then
 				if runner.rootPart and runner.rootPart.Parent then
 					runner.redAnchorPos = runner.rootPart.Position
 				end

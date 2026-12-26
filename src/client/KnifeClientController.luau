@@ -65,37 +65,65 @@ local function spawnSlashArc(character: Model, hit: boolean)
 		return
 	end
 
-	local startCF = root.CFrame
-		* CFrame.new(0.6, 0.35, -2.0)
-		* CFrame.Angles(math.rad(15), math.rad(35), math.rad(-25))
-	local endCF = root.CFrame
-		* CFrame.new(-0.5, 0.15, -3.1)
-		* CFrame.Angles(math.rad(-10), math.rad(-40), math.rad(-35))
+	local rootCF = root.CFrame
+	local origin = rootCF.Position
+	local right = rootCF.RightVector
+	local forward = rootCF.LookVector
+	local up = rootCF.UpVector
 
-	local slash = Instance.new("Part")
-	slash.Name = "RLGL_KnifeSlash"
-	slash.Size = Vector3.new(2.6, 0.14, 0.75)
-	slash.CFrame = startCF
-	slash.Color = if hit then Color3.fromRGB(255, 85, 85) else Color3.fromRGB(235, 242, 255)
-	slash.Material = Enum.Material.Neon
-	slash.Transparency = 0.15
-	slash.Anchored = true
-	slash.CanCollide = false
-	slash.CastShadow = false
-	slash.Parent = workspace
+	local holder = Instance.new("Folder")
+	holder.Name = "RLGL_KnifeSlashTrail"
+	holder.Parent = workspace
 
-	TweenService
-		:Create(slash, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			CFrame = endCF,
-			Size = Vector3.new(3.4, 0.05, 0.25),
-			Transparency = 1,
-		})
-		:Play()
+	local function slashPoint(alpha: number): Vector3
+		local lateral = 2.0 - 4.0 * alpha
+		local forwardDistance = 0.85 + 1.35 * math.sin(math.pi * alpha)
+		local height = 0.45 + 0.5 * math.sin(math.pi * alpha)
+		return origin + right * lateral + forward * forwardDistance + up * height
+	end
 
-	Debris:AddItem(slash, 0.22)
+	local segmentCount = 7
+	for index = 0, segmentCount - 1 do
+		local alpha = index / (segmentCount - 1)
+		local position = slashPoint(alpha)
+		local tangent = slashPoint(math.min(1, alpha + 0.04))
+			- slashPoint(math.max(0, alpha - 0.04))
+		local horizontalTangent = tangent - up * tangent:Dot(up)
+		local xAxis = if horizontalTangent.Magnitude > 0.01 then horizontalTangent.Unit else -right
+
+		local segment = Instance.new("Part")
+		segment.Name = "RLGL_KnifeSlash"
+		segment.Size = Vector3.new(1.1, 0.12, 0.38)
+		segment.CFrame = CFrame.fromMatrix(position, xAxis, up)
+		segment.Color = if hit then Color3.fromRGB(255, 65, 65) else Color3.fromRGB(220, 238, 255)
+		segment.Material = Enum.Material.Neon
+		segment.Transparency = if hit then 0.05 else 0.12
+		segment.Anchored = true
+		segment.CanCollide = false
+		segment.CastShadow = false
+		segment.Parent = holder
+
+		local endAlpha = math.min(1, alpha + 0.12)
+		local endPosition = slashPoint(endAlpha)
+		local endCF = CFrame.fromMatrix(endPosition, xAxis, up)
+		local delay = index * 0.012
+		TweenService:Create(
+			segment,
+			TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, delay),
+			{
+				CFrame = endCF,
+				Size = Vector3.new(0.45, 0.04, 0.16),
+				Transparency = 1,
+			}
+		):Play()
+
+		Debris:AddItem(segment, 0.34 + delay)
+	end
+
+	Debris:AddItem(holder, 0.45)
 end
 
-local function playProceduralStab(character: Model, hit: boolean)
+local function playProceduralSlash(character: Model, hit: boolean)
 	if not character.Parent then
 		return
 	end
@@ -120,10 +148,10 @@ local function playProceduralStab(character: Model, hit: boolean)
 	local nextGen = (stabGenerationByCharacter[character] or 0) + 1
 	stabGenerationByCharacter[character] = nextGen
 
-	local windupDur = 0.07
-	local lungeDur = 0.09
-	local recoverDur = 0.16
-	local totalDur = windupDur + lungeDur + recoverDur
+	local windupDur = 0.1
+	local slashDur = 0.16
+	local recoverDur = 0.2
+	local totalDur = windupDur + slashDur + recoverDur
 	local startTime = os.clock()
 	local spawnedArc = false
 
@@ -134,17 +162,22 @@ local function playProceduralStab(character: Model, hit: boolean)
 		return CFrame.Angles(pitchRad, yawRad, rollRad)
 	end
 
-	local windupShoulder = makeShoulderOffset(math.rad(-28), math.rad(-18), math.rad(14))
-	local lungeShoulder = makeShoulderOffset(math.rad(102), math.rad(28), math.rad(-18))
+	-- Big horizontal slash: the right arm sweeps from far outside the shoulder,
+	-- across the chest, then recovers. The large yaw/roll delta is intentional so
+	-- the move reads clearly even while a run animation is playing underneath.
+	local windupShoulder = makeShoulderOffset(math.rad(-18), math.rad(-78), math.rad(58))
+	local slashShoulder = makeShoulderOffset(math.rad(48), math.rad(86), math.rad(-52))
 
-	local windupElbow = CFrame.Angles(math.rad(42), 0, 0)
-	local lungeElbow = CFrame.Angles(math.rad(-15), 0, 0)
+	local windupElbow = CFrame.Angles(math.rad(54), 0, 0)
+	local slashElbow = CFrame.Angles(math.rad(-6), 0, 0)
 
-	local windupWaist = CFrame.Angles(0, math.rad(-14), 0)
-	local lungeWaist = CFrame.Angles(0, math.rad(20), 0)
+	local windupWaist = CFrame.Angles(0, math.rad(-26), 0)
+	local slashWaist = CFrame.Angles(0, math.rad(30), 0)
 
-	local windupGrip = CFrame.new(0, 0, 0.2) * CFrame.Angles(math.rad(18), 0, 0)
-	local lungeGrip = CFrame.new(0, 0, -0.75) * CFrame.Angles(math.rad(-28), 0, 0)
+	local windupGrip = CFrame.new(0.15, 0, 0.25)
+		* CFrame.Angles(math.rad(30), math.rad(-55), math.rad(20))
+	local slashGrip = CFrame.new(-0.35, 0, -0.25)
+		* CFrame.Angles(math.rad(-15), math.rad(70), math.rad(-30))
 
 	local conn: RBXScriptConnection? = nil
 	conn = RunService.RenderStepped:Connect(function()
@@ -167,23 +200,23 @@ local function playProceduralStab(character: Model, hit: boolean)
 			elbowOffset = CFrame.new():Lerp(windupElbow, alpha)
 			waistOffset = CFrame.new():Lerp(windupWaist, alpha)
 			gripOffset = CFrame.new():Lerp(windupGrip, alpha)
-		elseif elapsed < windupDur + lungeDur then
+		elseif elapsed < windupDur + slashDur then
 			if not spawnedArc then
 				spawnedArc = true
 				spawnSlashArc(character, hit)
 			end
-			local alpha = (elapsed - windupDur) / lungeDur
+			local alpha = (elapsed - windupDur) / slashDur
 			local eased = 1 - math.pow(1 - alpha, 2)
-			shoulderOffset = windupShoulder:Lerp(lungeShoulder, eased)
-			elbowOffset = windupElbow:Lerp(lungeElbow, eased)
-			waistOffset = windupWaist:Lerp(lungeWaist, eased)
-			gripOffset = windupGrip:Lerp(lungeGrip, eased)
+			shoulderOffset = windupShoulder:Lerp(slashShoulder, eased)
+			elbowOffset = windupElbow:Lerp(slashElbow, eased)
+			waistOffset = windupWaist:Lerp(slashWaist, eased)
+			gripOffset = windupGrip:Lerp(slashGrip, eased)
 		elseif elapsed < totalDur then
-			local alpha = (elapsed - windupDur - lungeDur) / recoverDur
-			shoulderOffset = lungeShoulder:Lerp(CFrame.new(), alpha)
-			elbowOffset = lungeElbow:Lerp(CFrame.new(), alpha)
-			waistOffset = lungeWaist:Lerp(CFrame.new(), alpha)
-			gripOffset = lungeGrip:Lerp(CFrame.new(), alpha)
+			local alpha = (elapsed - windupDur - slashDur) / recoverDur
+			shoulderOffset = slashShoulder:Lerp(CFrame.new(), alpha)
+			elbowOffset = slashElbow:Lerp(CFrame.new(), alpha)
+			waistOffset = slashWaist:Lerp(CFrame.new(), alpha)
+			gripOffset = slashGrip:Lerp(CFrame.new(), alpha)
 		else
 			if shoulder and shoulderBase and shoulder.Parent then
 				shoulder.C0 = shoulderBase
@@ -278,7 +311,7 @@ function KnifeClientController.Init()
 	})
 		AudioController.Play("KnifeStab", if data.hit then 1.0 else 1.25, 0.75)
 		if data.attackerCharacter and data.attackerCharacter:IsA("Model") then
-			playProceduralStab(data.attackerCharacter, data.hit)
+			playProceduralSlash(data.attackerCharacter, data.hit)
 		end
 	end)
 end

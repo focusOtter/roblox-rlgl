@@ -40,7 +40,7 @@ local Config = {
 	SpeedBoostDuration = 2.0,
 	SpeedBoostMultiplier = 1.8,
 	ShieldDuration = 4.0,
-	DollInvisibilityDuration = 2.0,
+	DollInvisibilityDuration = 5.0,
 
 	-- Coins (plain "Coins", persisted via DataStore)
 	CoinsDataStoreName = "RLGL_Coins_v1",
