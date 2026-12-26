@@ -257,7 +257,7 @@ function GuardManager.Init()
 	local runDir = ArenaManager.GetRunDirection()
 	local rightDir = ArenaManager.GetRightDirection()
 	local fieldLength = (finishOrigin - startOrigin):Dot(runDir)
-	local sideOffset = (ArenaManager.GetFieldWidth() * 0.5) + 3.5
+	local sideOffset = math.max(8, (ArenaManager.GetFieldWidth() * 0.5) - 3.5)
 	local floorY = ArenaManager.GetFloorY()
 	local countPerSide = math.max(1, Config.GuardCountPerSide)
 
