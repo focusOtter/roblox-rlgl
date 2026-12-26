@@ -224,6 +224,8 @@ local function ragdollCharacter(
 	humanoid.WalkSpeed = 0
 	humanoid.JumpPower = 0
 	humanoid.AutoRotate = false
+	humanoid.RequiresNeck = false
+	humanoid.BreakJointsOnDeath = false
 	humanoid.PlatformStand = true
 	pcall(function()
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
