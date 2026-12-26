@@ -19,8 +19,34 @@ local eyeLight: PointLight? = nil
 local baseCFrame = CFrame.new()
 local baseNeckC0 = CFrame.new()
 local currentAngle = math.pi -- math.pi = facing away (Green), 0 = facing runners (Red)
+local startAngle = math.pi
 local targetAngle = math.pi
+local turnStartTime = 0
+local turnDuration = Config.DollTurnDuration
+local isFacingRunners = false
+local isTurning = false
+local turnGeneration = 0
+local turnWaiters: { { generation: number, thread: thread } } = {}
 local turnConnection: RBXScriptConnection? = nil
+
+local function resolveTurnWaiters(completedGeneration: number, completed: boolean)
+	local remaining: { { generation: number, thread: thread } } = {}
+	for _, waiter in ipairs(turnWaiters) do
+		if waiter.generation == completedGeneration then
+			task.spawn(waiter.thread, completed)
+		else
+			table.insert(remaining, waiter)
+		end
+	end
+	turnWaiters = remaining
+end
+
+local function easeInOutQuad(t: number): number
+	if t < 0.5 then
+		return 2 * t * t
+	end
+	return 1 - math.pow(-2 * t + 2, 2) / 2
+end
 
 local function createFallbackDoll(): Model
 	local model = Instance.new("Model")
@@ -246,7 +272,10 @@ function DollController.Init()
 		inspectAndBindDoll(dollModel)
 		-- Start facing away (Green Light ready)
 		currentAngle = math.pi
+		startAngle = math.pi
 		targetAngle = math.pi
+		isFacingRunners = false
+		isTurning = false
 		applyAngle(currentAngle)
 	end
 
@@ -254,28 +283,74 @@ function DollController.Init()
 		turnConnection:Disconnect()
 	end
 
-	turnConnection = RunService.Heartbeat:Connect(function(dt: number)
-		local diff = targetAngle - currentAngle
-		if math.abs(diff) < 0.005 then
-			if currentAngle ~= targetAngle then
-				currentAngle = targetAngle
-				applyAngle(currentAngle)
-			end
+	turnConnection = RunService.Heartbeat:Connect(function()
+		if not isTurning then
 			return
 		end
 
-		local speed = math.pi / math.max(0.05, Config.DollTurnDuration)
-		local step = math.sign(diff) * math.min(math.abs(diff), speed * dt)
-		currentAngle += step
+		local elapsed = os.clock() - turnStartTime
+		local alpha = math.clamp(elapsed / math.max(0.05, turnDuration), 0, 1)
+		local eased = easeInOutQuad(alpha)
+		currentAngle = startAngle + (targetAngle - startAngle) * eased
 		applyAngle(currentAngle)
+
+		if alpha >= 1 then
+			currentAngle = targetAngle
+			applyAngle(currentAngle)
+			isTurning = false
+			if eyeLight then
+				eyeLight.Brightness = if isFacingRunners then 4 else 0
+			end
+			resolveTurnWaiters(turnGeneration, true)
+		end
 	end)
 end
 
 function DollController.SetFacingRunners(facingRunners: boolean)
-	targetAngle = if facingRunners then 0 else math.pi
-	if eyeLight then
-		eyeLight.Brightness = if facingRunners then 4 else 0
+	local desiredAngle = if facingRunners then 0 else math.pi
+	local previousGen = turnGeneration
+	turnGeneration += 1
+	resolveTurnWaiters(previousGen, false)
+
+	isFacingRunners = facingRunners
+	startAngle = currentAngle
+	targetAngle = desiredAngle
+	turnStartTime = os.clock()
+	turnDuration = math.max(0.05, Config.DollTurnDuration)
+
+	if math.abs(targetAngle - currentAngle) < 0.005 then
+		currentAngle = targetAngle
+		applyAngle(currentAngle)
+		isTurning = false
+		if eyeLight then
+			eyeLight.Brightness = if facingRunners then 4 else 0
+		end
+		return
 	end
+
+	isTurning = true
+	if eyeLight then
+		-- Dim glow while turning toward runners; full brightness once locked on
+		eyeLight.Brightness = if facingRunners then 1 else 0
+	end
+end
+
+function DollController.TurnAndWait(facingRunners: boolean): boolean
+	DollController.SetFacingRunners(facingRunners)
+	if not isTurning then
+		return true
+	end
+
+	local myGen = turnGeneration
+	table.insert(turnWaiters, {
+		generation = myGen,
+		thread = coroutine.running(),
+	})
+	return coroutine.yield() :: boolean
+end
+
+function DollController.IsWatching(): boolean
+	return isFacingRunners and not isTurning
 end
 
 function DollController.GetTurnMode(): TurnMode

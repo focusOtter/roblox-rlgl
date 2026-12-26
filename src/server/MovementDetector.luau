@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
+local DollController = require(script.Parent.DollController)
 local LightCycleManager = require(script.Parent.LightCycleManager)
 local RunnerRegistry = require(script.Parent.RunnerRegistry)
 
@@ -80,7 +81,7 @@ function MovementDetector.Init()
 	end
 
 	heartbeatConn = RunService.Heartbeat:Connect(function()
-		if LightCycleManager.GetState() ~= "Red" then
+		if LightCycleManager.GetState() ~= "Red" or not DollController.IsWatching() then
 			return
 		end
 
