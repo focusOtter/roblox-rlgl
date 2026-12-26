@@ -270,14 +270,17 @@ function KnifeManager.AttemptStab(attacker: Types.Runner): boolean
 		return false
 	end
 
-	-- Find nearest active target within stab range (~4.5 studs)
+	-- Find nearest active target within stab range (~4.5 studs). Finishers can only
+	-- spar other finishers so their knockback never gets an active racer shot.
 	local bestVictim: Types.Runner? = nil
 	local bestDist = Config.KnifeStabRange
+	local playSparAttacker = attacker.status == "Finished" or attacker.knifePlaySpar
 
 	for _, candidate in ipairs(RunnerRegistry.GetAll()) do
 		if
 			candidate.id ~= attacker.id
 			and isKnifeParticipant(candidate)
+			and (not playSparAttacker or candidate.status == "Finished")
 			and candidate.rootPart
 			and candidate.rootPart.Parent
 		then
