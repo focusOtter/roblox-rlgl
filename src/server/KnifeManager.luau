@@ -357,7 +357,7 @@ function KnifeManager.Init()
 				-- sparring knives are for runners who already crossed the line.
 				for _, runner in ipairs(runners) do
 					local eligible = if entry.zone == "Finish"
-						then runner.status == "Finished"
+						then runner.status == "Finished" and not runner.isBot
 						else runner.status == "Alive"
 					if
 						eligible
