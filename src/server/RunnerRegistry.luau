@@ -1,6 +1,7 @@
 --!strict
 
 local Debris = game:GetService("Debris")
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -18,7 +19,53 @@ local finishOrder: { Types.WinnerEntry } = {}
 local runnerConnections: { RBXScriptConnection } = {}
 local roundGeneration = 0
 
+local RUNNER_COLLISION_GROUP = "RLGL_Runners"
+local RAGDOLL_COLLISION_GROUP = "RLGL_Ragdolls"
+local collisionGroupsReady = false
+
+local function ensureCollisionGroups()
+	if collisionGroupsReady then
+		return
+	end
+	collisionGroupsReady = true
+	pcall(function()
+		PhysicsService:RegisterCollisionGroup(RUNNER_COLLISION_GROUP)
+	end)
+	pcall(function()
+		PhysicsService:RegisterCollisionGroup(RAGDOLL_COLLISION_GROUP)
+	end)
+	pcall(function()
+		PhysicsService:CollisionGroupSetCollidable(
+			RAGDOLL_COLLISION_GROUP,
+			RUNNER_COLLISION_GROUP,
+			false
+		)
+		PhysicsService:CollisionGroupSetCollidable(
+			RAGDOLL_COLLISION_GROUP,
+			RAGDOLL_COLLISION_GROUP,
+			false
+		)
+	end)
+end
+
+local function setCharacterCollisionGroup(character: Model, groupName: string)
+	ensureCollisionGroups()
+	for _, desc in ipairs(character:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			desc.CollisionGroup = groupName
+		end
+	end
+end
+
 local function watchRunnerLifecycle(runner: Types.Runner)
+	setCharacterCollisionGroup(runner.character, RUNNER_COLLISION_GROUP)
+	local descendantConn = runner.character.DescendantAdded:Connect(function(desc)
+		if desc:IsA("BasePart") then
+			desc.CollisionGroup = if runner.status == "Eliminated"
+				then RAGDOLL_COLLISION_GROUP
+				else RUNNER_COLLISION_GROUP
+		end
+	end)
 	local diedConn = runner.humanoid.Died:Connect(function()
 		if runner.status == "Alive" then
 			RunnerRegistry.Eliminate(runner, "Left", nil)
@@ -29,6 +76,7 @@ local function watchRunnerLifecycle(runner: Types.Runner)
 			RunnerRegistry.Eliminate(runner, "Left", nil)
 		end
 	end)
+	table.insert(runnerConnections, descendantConn)
 	table.insert(runnerConnections, diedConn)
 	table.insert(runnerConnections, ancestryConn)
 end
@@ -233,6 +281,8 @@ local function ragdollCharacter(
 	pcall(function()
 		rootPart:SetNetworkOwner(nil)
 	end)
+
+	setCharacterCollisionGroup(character, RAGDOLL_COLLISION_GROUP)
 
 	-- Convert limb Motor6Ds into BallSocketConstraints so the character collapses naturally
 	local motors: { Motor6D } = {}
