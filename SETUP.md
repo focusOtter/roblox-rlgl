@@ -6,8 +6,11 @@ This repo contains the complete **Red Light, Green Light** POC built for **Rojo 
 
 ## 1. Sync Code into Roblox Studio via Rojo
 
-1. Install [Rojo](https://rojo.space/docs/v7/getting-started/installation/) (CLI or VS Code extension) and the **Rojo Studio Plugin** in Roblox Studio.
-2. From the repo root on your Mac, start the Rojo server:
+1. Install the toolchain via **Rokit** (Aftman's successor — Aftman is in minimal maintenance and its Homebrew formula is disabled) plus the **Rojo Studio Plugin**:
+   - One-time per machine — install Rokit: `curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash`
+   - In the repo root: `rokit install` — fetches the Rojo version pinned for this project (`rokit.toml`).
+   - Install the Studio plugin from the Creator Store, or run `rojo plugin install`.
+2. From the repo root on your Mac, in any terminal (no editor needed), start the Rojo server:
    ```bash
    rojo serve
    ```
