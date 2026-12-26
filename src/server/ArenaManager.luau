@@ -204,6 +204,31 @@ local function findBasePartByName(name: string): BasePart?
 	return nil
 end
 
+local function orientSpawnLocations()
+	local spawnLocations: { SpawnLocation } = {}
+	for _, descendant in ipairs(workspace:GetDescendants()) do
+		if descendant:IsA("SpawnLocation") then
+			table.insert(spawnLocations, descendant)
+		end
+	end
+
+	if #spawnLocations == 0 then
+		local spawnLocation = Instance.new("SpawnLocation")
+		spawnLocation.Name = "RLGL_StartSpawn"
+		spawnLocation.Size = Vector3.new(8, 1, 8)
+		spawnLocation.CFrame = CFrame.new(startOrigin - runDirection * 4 + Vector3.new(0, 0.5, 0))
+		spawnLocation.Anchored = true
+		spawnLocation.Neutral = true
+		spawnLocation.Parent = workspace
+		table.insert(spawnLocations, spawnLocation)
+	end
+
+	for _, spawnLocation in ipairs(spawnLocations) do
+		local position = spawnLocation.Position
+		spawnLocation.CFrame = CFrame.lookAt(position, position + runDirection)
+	end
+end
+
 function ArenaManager.Init()
 	-- Daytime lighting for Level 1 POC
 	Lighting.ClockTime = 13
@@ -263,6 +288,8 @@ function ArenaManager.Init()
 	-- Spectator overview camera CFrame
 	local overviewPos = startOrigin - runDirection * 25 + Vector3.new(0, 32, 0)
 	spectatorCFrame = CFrame.lookAt(overviewPos, finishOrigin + Vector3.new(0, 4, 0))
+
+	orientSpawnLocations()
 end
 
 function ArenaManager.GetSpawnCFrame(slotIndex: number, totalCount: number): CFrame

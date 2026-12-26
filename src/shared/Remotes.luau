@@ -7,6 +7,7 @@ local FOLDER_NAME = "RLGL_Remotes"
 
 local REMOTE_EVENTS = {
 	"RoundStateChanged",
+	"StartRoundRequest",
 	"LightStateChanged",
 	"TimerUpdated",
 	"RunnerEliminated",

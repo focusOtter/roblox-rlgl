@@ -279,6 +279,69 @@ function HUDController.Init()
 	winnersBody.Text = ""
 	winnersBody.Parent = winnersModal
 
+	-- CENTER PANEL: fresh-server waiting lobby
+	local waitingModal = Instance.new("Frame")
+	waitingModal.Name = "WaitingLobby"
+	waitingModal.AnchorPoint = Vector2.new(0.5, 0.5)
+	waitingModal.Position = UDim2.fromScale(0.5, 0.42)
+	waitingModal.Size = UDim2.new(0.72, 0, 0, 154)
+	waitingModal.BackgroundColor3 = Color3.fromRGB(18, 22, 30)
+	waitingModal.BackgroundTransparency = 0.08
+	waitingModal.Visible = false
+	waitingModal.Parent = screenGui
+	addCorner(waitingModal, 16)
+
+	local waitingConstraint = Instance.new("UISizeConstraint")
+	waitingConstraint.MaxSize = Vector2.new(390, 154)
+	waitingConstraint.Parent = waitingModal
+
+	local waitingTitle = Instance.new("TextLabel")
+	waitingTitle.Size = UDim2.new(1, -24, 0, 34)
+	waitingTitle.Position = UDim2.fromOffset(12, 10)
+	waitingTitle.BackgroundTransparency = 1
+	waitingTitle.Font = Enum.Font.GothamBlack
+	waitingTitle.TextScaled = true
+	waitingTitle.TextColor3 = Color3.fromRGB(255, 215, 75)
+	waitingTitle.Text = "WAITING FOR PLAYERS"
+	waitingTitle.Parent = waitingModal
+
+	local waitingCount = Instance.new("TextLabel")
+	waitingCount.Size = UDim2.new(1, -24, 0, 25)
+	waitingCount.Position = UDim2.fromOffset(12, 45)
+	waitingCount.BackgroundTransparency = 1
+	waitingCount.Font = Enum.Font.GothamBold
+	waitingCount.TextScaled = true
+	waitingCount.TextColor3 = Color3.fromRGB(235, 240, 248)
+	waitingCount.Text = "Humans in lobby: 1"
+	waitingCount.Parent = waitingModal
+
+	local waitingHint = Instance.new("TextLabel")
+	waitingHint.Size = UDim2.new(1, -24, 0, 24)
+	waitingHint.Position = UDim2.fromOffset(12, 72)
+	waitingHint.BackgroundTransparency = 1
+	waitingHint.Font = Enum.Font.GothamMedium
+	waitingHint.TextScaled = true
+	waitingHint.TextColor3 = Color3.fromRGB(180, 195, 215)
+	waitingHint.Text = "Waiting for the host to start"
+	waitingHint.Parent = waitingModal
+
+	local startButton = Instance.new("TextButton")
+	startButton.Name = "StartRoundButton"
+	startButton.AnchorPoint = Vector2.new(0.5, 1)
+	startButton.Position = UDim2.new(0.5, 0, 1, -12)
+	startButton.Size = UDim2.new(0.64, 0, 0, 42)
+	startButton.BackgroundColor3 = Color3.fromRGB(45, 165, 90)
+	startButton.Font = Enum.Font.GothamBlack
+	startButton.TextScaled = true
+	startButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	startButton.Text = "START ROUND"
+	startButton.Visible = false
+	startButton.Parent = waitingModal
+	addCorner(startButton, 10)
+	startButton.MouseButton1Click:Connect(function()
+		Remotes.GetEvent("StartRoundRequest"):FireServer()
+	end)
+
 	-- Sync Coins label with leaderstats
 	local function bindLeaderstats()
 		local leaderstats = localPlayer:WaitForChild("leaderstats", 15)
@@ -346,12 +409,34 @@ function HUDController.Init()
 		lateJoin: boolean?,
 		spectatorCFrame: CFrame?,
 		aliveCount: number?,
+		humanCount: number?,
+		hostUserId: number?,
 	})
 		if data.spectatorCFrame then
 			SpectatorController.SetOverviewCFrame(data.spectatorCFrame)
 		end
 
-		if data.phase == "Intermission" then
+		local isWaiting = data.phase == "Waiting"
+		waitingModal.Visible = isWaiting
+		timerFrame.Visible = not isWaiting
+
+		if data.phase == "Waiting" then
+			spectateDelayGeneration += 1
+			winnersModal.Visible = false
+			SpectatorController.Exit()
+
+			local humanCount = data.humanCount or 1
+			local isHost = data.hostUserId == localPlayer.UserId
+			waitingCount.Text = `Humans in lobby: {humanCount}`
+			startButton.Visible = isHost
+			waitingHint.Text = if isHost
+				then "Start when everyone is in"
+				else "Waiting for the host to start"
+
+			lightBanner.BackgroundColor3 = Color3.fromRGB(35, 45, 62)
+			lightTitle.Text = "WAITING"
+			chantLabel.Text = "Lobby open"
+		elseif data.phase == "Intermission" then
 			spectateDelayGeneration += 1
 			winnersModal.Visible = false
 			SpectatorController.Exit()
@@ -374,6 +459,7 @@ function HUDController.Init()
 			lightBanner.BackgroundColor3 = Color3.fromRGB(60, 82, 130)
 			lightTitle.Text = "READY"
 			chantLabel.Text = "At the start line"
+			timerLabel.Text = "GET READY"
 		elseif data.phase == "Playing" then
 			winnersModal.Visible = false
 			if data.lateJoin then

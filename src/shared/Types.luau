@@ -2,7 +2,7 @@
 
 export type LightState = "Idle" | "Green" | "RedGrace" | "Red"
 
-export type RoundPhase = "Intermission" | "Countdown" | "Playing" | "RoundEnd"
+export type RoundPhase = "Waiting" | "Intermission" | "Countdown" | "Playing" | "RoundEnd"
 
 export type RunnerStatus = "Alive" | "Finished" | "Eliminated"
 
